@@ -1,6 +1,208 @@
 {
-  "generatedAt": "2026-08-12T15:22:45.947Z",
+  "generatedAt": "2026-12-14T22:10:45.542Z",
   "nodes": [
+    {
+      "id": "Botwhatsapp",
+      "repo": {
+        "name": "Botwhatsapp",
+        "description": null,
+        "url": "https://github.com/VelazPedro/Botwhatsapp",
+        "homepage": null,
+        "topics": [],
+        "license": null,
+        "createdAt": "2026-08-13T20:40:18Z",
+        "pushedAt": "2026-08-13T20:42:42Z",
+        "commitCount": 1,
+        "stars": 0,
+        "forks": 0,
+        "languages": {
+          "TypeScript": 128054,
+          "JavaScript": 11234,
+          "HTML": 6521,
+          "CSS": 3586
+        },
+        "defaultBranch": "main",
+        "readme": "# Chatbot asistente\n\nBot personal de WhatsApp (Baileys) con panel de personalización local. Todo corre en la PC:\nningún servidor escucha fuera de `127.0.0.1` y no hay hosting, túneles ni dominios públicos.\n\n## Qué hace\n\n- Tareas y recordatorios por WhatsApp, con aviso en el horario indicado.\n- Puente de decisión: un proceso local (Claude Code u otro) deja una pregunta, el bot la manda\n  por WhatsApp, espera la respuesta y la deja disponible como archivo JSON o fila en la base.\n- Panel local para crear comandos propios, activar o desactivar funcionalidades, ver eventos y\n  guardar opciones nuevas descritas en lenguaje natural.\n\n## Stack\n\nNode 20 LTS · TypeScript strict (ESM) · pnpm · Baileys · Fastify (solo panel) · SQLite +\nDrizzle · Zod · Pino · Vitest.\n\n## Puesta en marcha\n\nTodo esto se hace desde la red de casa, nunca desde la red o la VPN del trabajo: el QR vincula\nel número personal.\n\n```bash\npnpm install\ncp .env.example .env      # completar OWNER_PHONE y SETTINGS_PANEL_TOKEN\npnpm db:migrate\npnpm auth:qr              # escanear el QR desde WhatsApp > Dispositivos vinculados\npnpm dev                  # bot + panel\n```\n\nGenerar el token del panel:\n\n```bash\nnode -e \"console.log(require('node:crypto').randomBytes(24).toString('hex'))\"\n```\n\nEl panel queda en `http://127.0.0.1:4785` y pide ese token la primera vez.\n\n## Comandos del bot\n\nSolo responde a `OWNER_PHONE` (y a los números de `EXTRA_ALLOWED_SENDERS`, si se agregan).\n\n| Comando | Para qué |\n| --- | --- |\n| `/tarea comprar pan` | anota una tarea sin horario |\n| `/recordatorio manana 9:00 llamar al banco` | programa un aviso |\n| `/pendientes` | lista lo pendiente |\n| `/hecho 12` · `/cancelar 12` | cierra un item |\n| `/preguntas` · `/responder <id> <texto>` · `/descartar <id>` | puente de decisión |\n| `/ayuda` · `/ping` · `/estado` | ayuda y diagnóstico |\n\nFormatos de horario que entiende: `18:30`, `hoy 20:00`, `manana 9:00`, `pasado mañana 7:15`,\n`en 45m`, `en 2 horas`, `en 3 dias`, `25/12 10:00`, `01/03/2027 10:00`.\n\nUn mensaje suelto (sin `/`) se toma como respuesta a la pregunta abierta más vieja del puente.\n\n## Puente de decisión\n\n```bash\npnpm ask --question \"¿Sigo con el refactor?\" --options \"si,no\" --source claude-code\n```\n\nBloquea hasta que llegue la respuesta por WhatsApp, la imprime por stdout y sale con 0. Si\nvence o se cancela, sale con 1. Además deja `data/decision-outputs/<id>.json` para procesos que\nprefieran leer un archivo.\n\n## Scripts\n\n| Script | Qué hace |\n| --- | --- |\n| `pnpm dev` | bot + panel con recarga |\n| `pnpm panel` | solo el panel, sin conectarse a WhatsApp |\n| `pnpm auth:qr` | vincula o renueva la sesión |\n| `pnpm ask` | deja una pregunta y espera la respuesta |\n| `pnpm backup` | copia la base a `data/backups/` |\n| `pnpm db:generate` · `pnpm db:migrate` | migraciones de Drizzle |\n| `pnpm typecheck` · `pnpm lint` · `pnpm test` | verificaciones |\n\n## Estructura\n\n```\nsrc/\n  config/        env validado con Zod (y TZ del proceso)\n  db/            cliente sqlite, schema drizzle, migraciones\n  whatsapp/      conexión Baileys, registro y router de comandos\n  modules/       reminders · decision-bridge · settings · events · core\n  panel/         servidor Fastify + frontend sin build\n  bot.ts         arranque del proceso\nscripts/         auth-qr, ask, panel, backup, migrate\n```\n\nLas dependencias van de router a service y de service a repository, nunca al revés. El router\nsolo parsea; la base se toca únicamente desde los repositories.\n\n## Qué nunca sale de la PC\n\n- `data/wa-auth/` tiene las credenciales de la sesión: quien las copie puede escribir como vos\n  sin escanear ningún QR. Está en `.gitignore` y no se sube a ningún lado.\n- `data/assistant.sqlite`, los backups y el `.env` tampoco se versionan.\n- Si alguna vez se filtran: cerrar la sesión desde WhatsApp > Dispositivos vinculados, borrar\n  `data/wa-auth/` y volver a correr `pnpm auth:qr`.\n\n## Checklist manual de la conexión\n\nLa conexión real con Baileys no se testea automatizado. Ver `docs/checklist-manual.md`.\n"
+      },
+      "analysis": {
+        "projectType": {
+          "value": "api",
+          "evidence": "dependency: fastify"
+        },
+        "primaryFramework": {
+          "value": "Fastify",
+          "evidence": "dependency: fastify"
+        },
+        "runtime": {
+          "value": "Node",
+          "evidence": "manifiesto: package.json"
+        },
+        "database": {
+          "value": "SQLite",
+          "evidence": "dependency: better-sqlite3"
+        },
+        "buildTools": {
+          "value": [],
+          "evidence": "sin herramientas de build detectadas"
+        },
+        "testTools": {
+          "value": [
+            "Vitest"
+          ],
+          "evidence": "dependencias: Vitest"
+        },
+        "dependencies": [
+          {
+            "name": "@fastify/static",
+            "version": "^8.1.1",
+            "type": "prod"
+          },
+          {
+            "name": "@whiskeysockets/baileys",
+            "version": "^6.7.18",
+            "type": "prod"
+          },
+          {
+            "name": "better-sqlite3",
+            "version": "^11.8.1",
+            "type": "prod"
+          },
+          {
+            "name": "drizzle-orm",
+            "version": "^0.39.3",
+            "type": "prod"
+          },
+          {
+            "name": "fastify",
+            "version": "^5.2.1",
+            "type": "prod"
+          },
+          {
+            "name": "pino",
+            "version": "^9.6.0",
+            "type": "prod"
+          },
+          {
+            "name": "qrcode-terminal",
+            "version": "^0.12.0",
+            "type": "prod"
+          },
+          {
+            "name": "zod",
+            "version": "^3.24.2",
+            "type": "prod"
+          },
+          {
+            "name": "@eslint/js",
+            "version": "^9.20.0",
+            "type": "dev"
+          },
+          {
+            "name": "@types/better-sqlite3",
+            "version": "^7.6.12",
+            "type": "dev"
+          },
+          {
+            "name": "@types/node",
+            "version": "^22.13.4",
+            "type": "dev"
+          },
+          {
+            "name": "@types/qrcode-terminal",
+            "version": "^0.12.2",
+            "type": "dev"
+          },
+          {
+            "name": "drizzle-kit",
+            "version": "^0.30.4",
+            "type": "dev"
+          },
+          {
+            "name": "eslint",
+            "version": "^9.20.1",
+            "type": "dev"
+          },
+          {
+            "name": "pino-pretty",
+            "version": "^13.0.0",
+            "type": "dev"
+          },
+          {
+            "name": "prettier",
+            "version": "^3.5.1",
+            "type": "dev"
+          },
+          {
+            "name": "tsx",
+            "version": "^4.19.2",
+            "type": "dev"
+          },
+          {
+            "name": "typescript",
+            "version": "^5.7.3",
+            "type": "dev"
+          },
+          {
+            "name": "typescript-eslint",
+            "version": "^8.24.0",
+            "type": "dev"
+          },
+          {
+            "name": "vitest",
+            "version": "^3.0.5",
+            "type": "dev"
+          }
+        ],
+        "fileCount": 70,
+        "maxDepth": 4,
+        "topLevelDirs": [
+          ".claude",
+          "docs",
+          "drizzle",
+          "scripts",
+          "src"
+        ],
+        "hasTests": true,
+        "hasCI": false,
+        "hasDocker": false,
+        "hasDocs": true,
+        "daysAlive": 123,
+        "daysSinceLastPush": 123,
+        "status": "pausado"
+      },
+      "summary": {
+        "pitch": "Bot personal de WhatsApp basado en Baileys, con tareas, recordatorios, un puente de preguntas para procesos locales y un panel de configuración que corre solo en 127.0.0.1.",
+        "summary": "El proyecto resuelve la gestión de tareas y recordatorios desde WhatsApp sin hosting ni exposición pública: todo corre en la PC y el panel solo escucha en 127.0.0.1. El bot responde únicamente al número del dueño (y a remitentes extra configurados) con comandos para anotar tareas, programar avisos con formatos de horario en lenguaje natural y cerrar ítems. Un puente de decisión permite que un proceso local deje una pregunta mediante pnpm ask, reciba la respuesta por WhatsApp y la obtenga por stdout, como archivo JSON o como fila en SQLite. El repositorio tiene un único commit y está pausado.",
+        "highlights": [
+          "Puente de decisión pensado para procesos locales como Claude Code: el CLI bloquea hasta la respuesta, sale con 0 o con 1 si vence o se cancela, y deja data/decision-outputs/<id>.json.",
+          "Arquitectura por módulos (reminders, decision-bridge, settings, events, core) con dependencias en una sola dirección router → service → repository; el router solo parsea y la base se toca solo desde los repositories.",
+          "Superficie de red mínima: panel Fastify ligado a 127.0.0.1 con token, credenciales de sesión de WhatsApp, base y .env excluidos del control de versiones, y procedimiento documentado para revocar la sesión.",
+          "Tests con Vitest sobre servicios, parseo de horarios, registro de comandos y router; la conexión real con Baileys se verifica con un checklist manual en docs/."
+        ],
+        "techNotes": [
+          "Node 20 con TypeScript strict en ESM y pnpm; variables de entorno validadas con Zod.",
+          "SQLite con better-sqlite3 y Drizzle ORM, migraciones generadas con drizzle-kit y script de backup a data/backups/.",
+          "Fastify con @fastify/static sirve un frontend sin build (HTML, CSS y JS planos) para el panel.",
+          "Logging con Pino y vinculación de la sesión por QR en terminal con qrcode-terminal."
+        ],
+        "domain": "mensajería",
+        "keywords": [
+          "whatsapp",
+          "baileys",
+          "recordatorios",
+          "puente de decisión",
+          "fastify",
+          "sqlite",
+          "drizzle orm",
+          "bot personal"
+        ],
+        "confidence": "alta"
+      },
+      "size": 7,
+      "color": "#3178c6",
+      "dashedBorder": true,
+      "cluster": 0
+    },
     {
       "id": "BuscadorEnExcel",
       "repo": {
@@ -11,18 +213,18 @@
         "topics": [],
         "license": null,
         "createdAt": "2026-08-10T18:00:51Z",
-        "pushedAt": "2026-08-10T18:14:06Z",
-        "commitCount": 2,
+        "pushedAt": "2026-08-19T13:55:39Z",
+        "commitCount": 4,
         "stars": 0,
         "forks": 0,
         "languages": {
-          "TypeScript": 51004,
-          "CSS": 4441,
-          "HTML": 2279,
-          "JavaScript": 931
+          "TypeScript": 50797,
+          "CSS": 5736,
+          "HTML": 2321,
+          "JavaScript": 996
         },
         "defaultBranch": "master",
-        "readme": "# Buscador de Archivos\n\nApp de escritorio (Windows) que busca sobre miles de archivos indexados desde un Excel\ny abre la ubicación del archivo en el Explorador con doble click.\n\nPodés usar el Excel que quieras: al elegirlo, un selector te deja marcar qué columnas\nmostrar/buscar y cuál usar como destino (la carpeta a la que abre).\n\n## Uso\n\n1. Abrí la app.\n2. Escribí en el buscador para filtrar por nombre (y demás columnas que hayas elegido\n   mostrar).\n3. Doble click (o Enter) en un resultado abre su carpeta en el Explorador.\n4. Para cambiar de Excel: botón **\"Cambiar Excel…\"** en la barra superior.\n   1. Elegís el `.xlsx` en el diálogo.\n   2. Aparece un selector con las primeras filas de cada columna: tildá las que querés\n      **mostrar/buscar** (la primera tildada, de izquierda a derecha, se usa como nombre\n      de archivo) y elegí con el radio cuál es la columna **\"Destino\"** (la carpeta que\n      abre con doble click).\n   3. \"Indexar\" reindexa y guarda el índice para el próximo arranque.\n\nAtajos: `Ctrl+F` enfoca el buscador, flechas navegan la lista, `Esc` limpia.\n\n## Instalación / desarrollo\n\nRequisitos: Node LTS, pnpm (`npm install -g pnpm`).\n\n```bash\npnpm install\npnpm dev          # correr en desarrollo\npnpm dist         # compilar un .exe portable en release/\n```\n"
+        "readme": "# Buscador de Archivos\n\nApp de escritorio (Windows) que busca sobre miles de archivos indexados desde un Excel\ny abre la ubicación del archivo en el Explorador con doble click.\n\nPodés usar el Excel que quieras: al elegirlo, un selector te deja marcar qué columnas\nmostrar/buscar y cuál usar como destino (la carpeta a la que abre).\n\n## Uso\n\n1. Abrí la app.\n2. Escribí en el buscador para filtrar por nombre (y demás columnas que hayas elegido\n   mostrar).\n3. Doble click (o Enter) en un resultado abre su carpeta en el Explorador.\n4. Para cambiar de Excel: botón **\"Cambiar Excel…\"** en la barra superior.\n   1. Elegís el `.xlsx` en el diálogo.\n   2. Aparece un selector con las primeras filas de cada columna: tildá las que querés\n      **mostrar/buscar** (la primera tildada, de izquierda a derecha, se usa como nombre\n      de archivo) y elegí con el radio cuál es la columna **\"Destino\"** (la carpeta que\n      abre con doble click).\n   3. \"Indexar\" reindexa y guarda el índice para el próximo arranque.\n\nAtajos: `Ctrl+F` enfoca el buscador, flechas navegan la lista, `Esc` limpia.\n\n## Instalación / desarrollo\n\nRequisitos: Node LTS, pnpm (`npm install -g pnpm`).\n\n```bash\npnpm install\npnpm dev          # correr en desarrollo\npnpm dist         # compilar un .exe portable en release/\n```\n\nEl ejecutable queda en `release\\Buscador de Archivos 1.0.0.exe`.\n"
       },
       "analysis": {
         "projectType": {
@@ -108,9 +310,10 @@
             "type": "dev"
           }
         ],
-        "fileCount": 33,
+        "fileCount": 35,
         "maxDepth": 2,
         "topLevelDirs": [
+          "release",
           "scripts",
           "src",
           "tests"
@@ -119,9 +322,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": false,
-        "daysAlive": 2,
-        "daysSinceLastPush": 2,
-        "status": "activo"
+        "daysAlive": 126,
+        "daysSinceLastPush": 117,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Aplicación de escritorio para Windows que busca sobre miles de archivos indexados desde una planilla de Excel y abre la carpeta del resultado en el Explorador, pensada para quien navega a diario un servidor de archivos catalogado en una planilla.",
@@ -151,9 +354,9 @@
         ],
         "confidence": "alta"
       },
-      "size": 5.2,
+      "size": 11,
       "color": "#3178c6",
-      "dashedBorder": false,
+      "dashedBorder": true,
       "cluster": 0
     },
     {
@@ -211,9 +414,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": true,
-        "daysAlive": 68,
-        "daysSinceLastPush": 5,
-        "status": "activo"
+        "daysAlive": 192,
+        "daysSinceLastPush": 129,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Calculadora del monotributo argentino con los valores vigentes desde febrero 2026, disponible como programa de consola en C y como página web de un solo archivo, para monotributistas que necesitan ubicar su categoría y estimar la cuota.",
@@ -243,10 +446,10 @@
         ],
         "confidence": "alta"
       },
-      "size": 9.9,
+      "size": 13.5,
       "color": "#555555",
-      "dashedBorder": false,
-      "cluster": 0
+      "dashedBorder": true,
+      "cluster": 3
     },
     {
       "id": "DetectorManos",
@@ -340,9 +543,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": false,
-        "daysAlive": 1,
-        "daysSinceLastPush": 1,
-        "status": "activo"
+        "daysAlive": 125,
+        "daysSinceLastPush": 125,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Aplicación web local de seguimiento de manos en tiempo real que abre la webcam, detecta hasta cuatro manos y superpone esqueleto, articulaciones y estelas de las puntas de dedo, ejecutable en equipos sin salida a internet.",
@@ -372,9 +575,9 @@
         ],
         "confidence": "alta"
       },
-      "size": 3.4,
+      "size": 7,
       "color": "#3178c6",
-      "dashedBorder": false,
+      "dashedBorder": true,
       "cluster": 0
     },
     {
@@ -440,9 +643,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": false,
-        "daysAlive": 7,
-        "daysSinceLastPush": 3,
-        "status": "activo"
+        "daysAlive": 131,
+        "daysSinceLastPush": 127,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Dashboard de gamificación para operadores de soporte IT: se cargan tickets y el sistema deriva XP, nivel y seis estadísticas del personaje, disponible como app de escritorio portable para Windows.",
@@ -472,9 +675,9 @@
         ],
         "confidence": "alta"
       },
-      "size": 6.4,
+      "size": 10,
       "color": "#e34c26",
-      "dashedBorder": false,
+      "dashedBorder": true,
       "cluster": 1
     },
     {
@@ -582,9 +785,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": false,
-        "daysAlive": 4,
-        "daysSinceLastPush": 4,
-        "status": "activo"
+        "daysAlive": 128,
+        "daysSinceLastPush": 128,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Dashboard local para Windows que ejecuta comandos reales de diagnóstico, limpieza y optimización del sistema desde una interfaz de post-its, pensado para uso personal en la propia máquina.",
@@ -614,10 +817,234 @@
         ],
         "confidence": "alta"
       },
-      "size": 3.4,
+      "size": 7,
       "color": "#3572A5",
+      "dashedBorder": true,
+      "cluster": 2
+    },
+    {
+      "id": "Portafolio",
+      "repo": {
+        "name": "Portafolio",
+        "description": null,
+        "url": "https://github.com/VelazPedro/Portafolio",
+        "homepage": "https://portafolio-velaz-pedro.vercel.app/",
+        "topics": [],
+        "license": null,
+        "createdAt": "2026-08-08T00:23:38Z",
+        "pushedAt": "2026-12-14T21:11:51Z",
+        "commitCount": 20,
+        "stars": 0,
+        "forks": 0,
+        "languages": {
+          "TypeScript": 111305,
+          "HTML": 1400,
+          "CSS": 178,
+          "JavaScript": 80
+        },
+        "defaultBranch": "main",
+        "readme": "# Portafolio — grafo de repositorios\n\nPortafolio interactivo que representa los repositorios públicos de `VelazPedro` en GitHub como un grafo de nodos conectados. Sitio estático, sin backend: el análisis (metadatos, manifiestos, README) corre en build time y el navegador solo consume `public/data/graph.json`.\n\n**Demo:** https://velazpedro.github.io/Portafolio/\n\n## Desarrollo\n\n```\nnpm install\nnpm run dev\n```\n\n## Pipeline de datos\n\nNinguna de las dos API keys es obligatoria; ambas son opcionales y sólo levantan límites o automatizan un paso manual.\n\n```\nnpm run pipeline:fetch       # baja metadatos crudos de GitHub -> .cache/raw/\nnpm run pipeline:analyze     # deriva stack, estructura y metricas -> .cache/analyzed/\nnpm run pipeline:summarize   # genera el informe breve con Claude -> .cache/summaries/\nnpm run pipeline:build-graph # calcula aristas y emite public/data/graph.json\nnpm run pipeline             # corre las 4 fases en orden\n```\n\n- `GITHUB_TOKEN` (opcional, `.env.local`, ver `.env.local.example`): sin él, `fetch-repos` usa la API pública sin autenticar (60 req/hora, suficiente para el tamaño actual del portafolio). Con token sube a 5000 req/hora.\n- `ANTHROPIC_API_KEY` (opcional): sólo la usa `pipeline:summarize` para redactar el resumen de un repo. Si preferís no llamar al modelo (o ya tenés el resumen redactado a mano), se puede saltear ese paso y escribir directamente `.cache/summaries/<repo>.json` con la forma `{ \"inputHash\": \"manual-entry\", \"summary\": { pitch, summary, highlights[], techNotes[], domain, keywords[], confidence } }` — es exactamente lo que consume `build-graph`, no le importa de dónde salió.\n\n`build-graph` sólo incluye en el grafo los repos que tengan un archivo en `.cache/summaries/`; sin resumen, el repo queda afuera (no se fabrica contenido).\n\nTodo lo que cuelga de `.cache/` es local y no se commitea; lo único versionado es `public/data/graph.json`, que es la única fuente que consume el frontend en runtime.\n\n## Tests\n\n```\nnpm test\n```\n\n## Deploy\n\nConfigurado para GitHub Pages vía `.github/workflows/deploy.yml`: cada push a `main` corre `npm run build` y publica `dist/`. El `base` de Vite está fijado a `/Portafolio/` en `vite.config.ts` (coincide con el nombre del repo). Hay que habilitar Pages una vez en GitHub: **Settings → Pages → Source: GitHub Actions**.\n\n## Stack\n\nVite + React 18 + TypeScript (strict, sin `any`), Tailwind CSS, react-force-graph-2d + d3-force, Octokit, @anthropic-ai/sdk, Zod (valida y tipa `graph.json` de punta a punta), Vitest.\n\n## Estructura\n\n```\n/scripts     pipeline de ingesta -> analisis -> resumenes -> grafo (Node/tsx)\n/config      config del portafolio (usuario, exclusiones, pesos de aristas)\n/src/graph   componente de grafo (canvas, react-force-graph-2d)\n/src/panel   panel de detalle expandible\n/src/filters buscador y filtros\n/src/views   vistas Timeline y Lista\n/src/lib     tipos y schema Zod compartidos entre pipeline y frontend\n```\n"
+      },
+      "analysis": {
+        "projectType": {
+          "value": "web-app",
+          "evidence": "dependency: react"
+        },
+        "primaryFramework": {
+          "value": "React",
+          "evidence": "dependency: react"
+        },
+        "runtime": {
+          "value": "Node",
+          "evidence": "manifiesto: package.json"
+        },
+        "database": {
+          "value": null,
+          "evidence": "sin base de datos detectada en dependencias"
+        },
+        "buildTools": {
+          "value": [
+            "Vite"
+          ],
+          "evidence": "archivos de configuración: Vite"
+        },
+        "testTools": {
+          "value": [
+            "Vitest"
+          ],
+          "evidence": "dependencias: Vitest"
+        },
+        "dependencies": [
+          {
+            "name": "react",
+            "version": "^18.3.1",
+            "type": "prod"
+          },
+          {
+            "name": "react-dom",
+            "version": "^18.3.1",
+            "type": "prod"
+          },
+          {
+            "name": "react-force-graph-2d",
+            "version": "^1.27.1",
+            "type": "prod"
+          },
+          {
+            "name": "d3-force",
+            "version": "^3.0.0",
+            "type": "prod"
+          },
+          {
+            "name": "react-markdown",
+            "version": "^9.0.1",
+            "type": "prod"
+          },
+          {
+            "name": "remark-gfm",
+            "version": "^4.0.0",
+            "type": "prod"
+          },
+          {
+            "name": "rehype-sanitize",
+            "version": "^6.0.0",
+            "type": "prod"
+          },
+          {
+            "name": "zod",
+            "version": "^3.24.1",
+            "type": "prod"
+          },
+          {
+            "name": "@anthropic-ai/sdk",
+            "version": "^0.32.1",
+            "type": "dev"
+          },
+          {
+            "name": "@octokit/rest",
+            "version": "^21.0.2",
+            "type": "dev"
+          },
+          {
+            "name": "@types/d3-force",
+            "version": "^3.0.10",
+            "type": "dev"
+          },
+          {
+            "name": "@types/node",
+            "version": "^24.13.3",
+            "type": "dev"
+          },
+          {
+            "name": "@types/react",
+            "version": "^18.3.18",
+            "type": "dev"
+          },
+          {
+            "name": "@types/react-dom",
+            "version": "^18.3.5",
+            "type": "dev"
+          },
+          {
+            "name": "@vitejs/plugin-react",
+            "version": "^4.3.4",
+            "type": "dev"
+          },
+          {
+            "name": "autoprefixer",
+            "version": "^10.4.20",
+            "type": "dev"
+          },
+          {
+            "name": "dotenv",
+            "version": "^16.4.7",
+            "type": "dev"
+          },
+          {
+            "name": "oxlint",
+            "version": "^1.75.0",
+            "type": "dev"
+          },
+          {
+            "name": "postcss",
+            "version": "^8.5.1",
+            "type": "dev"
+          },
+          {
+            "name": "tailwindcss",
+            "version": "^3.4.17",
+            "type": "dev"
+          },
+          {
+            "name": "tsx",
+            "version": "^4.19.2",
+            "type": "dev"
+          },
+          {
+            "name": "typescript",
+            "version": "~5.7.3",
+            "type": "dev"
+          },
+          {
+            "name": "vite",
+            "version": "^6.0.7",
+            "type": "dev"
+          },
+          {
+            "name": "vitest",
+            "version": "^2.1.8",
+            "type": "dev"
+          }
+        ],
+        "fileCount": 36,
+        "maxDepth": 2,
+        "topLevelDirs": [
+          ".github",
+          "config",
+          "public",
+          "scripts",
+          "src"
+        ],
+        "hasTests": true,
+        "hasCI": true,
+        "hasDocker": false,
+        "hasDocs": false,
+        "daysAlive": 129,
+        "daysSinceLastPush": 0,
+        "status": "activo"
+      },
+      "summary": {
+        "pitch": "Portafolio interactivo que representa los repositorios públicos de GitHub de un desarrollador como un grafo de nodos conectados, para quien quiera recorrer sus proyectos y las relaciones entre ellos.",
+        "summary": "En lugar de una lista plana de repos, el sitio los muestra como un grafo de fuerzas cuyas aristas surgen de lenguaje, dependencias, topics, dominio y menciones cruzadas. Todo el análisis corre en build time mediante un pipeline de cuatro fases (fetch con Octokit, análisis de stack y métricas, resumen con Claude y construcción del grafo) que emite public/data/graph.json, único archivo que consume el frontend. El resumen por repo puede generarse con la API de Anthropic o escribirse a mano con el mismo formato, y los repos sin resumen quedan fuera del grafo. El resultado es un sitio estático en Vite + React publicado en GitHub Pages, con panel de detalle, filtros y vistas alternativas de timeline y lista.",
+        "highlights": [
+          "Arquitectura sin backend: el pipeline en Node genera un JSON estático y el navegador solo lo lee.",
+          "Schema Zod compartido entre pipeline y frontend en src/lib/graphSchema.ts, que valida y tipa graph.json de punta a punta.",
+          "API keys opcionales: sin GITHUB_TOKEN usa la API pública sin autenticar y sin ANTHROPIC_API_KEY admite resúmenes manuales con inputHash manual-entry.",
+          "Regla explícita de no fabricar contenido: un repo sin resumen en .cache/summaries/ no entra al grafo."
+        ],
+        "techNotes": [
+          "Vite + React 18 + TypeScript strict sin any, con Tailwind CSS; grafo en canvas con react-force-graph-2d y d3-force.",
+          "Pipeline en scripts/ ejecutado con tsx (fetch-repos, analyze-repo, summarize, build-graph), con config de usuario, exclusiones y pesos de aristas en config/portfolio.config.ts.",
+          "Ingesta con @octokit/rest y resúmenes con @anthropic-ai/sdk; README renderizado con react-markdown, remark-gfm y rehype-sanitize.",
+          "Tests con Vitest y deploy a GitHub Pages vía GitHub Actions con base /Portafolio/."
+        ],
+        "domain": "portafolio personal",
+        "keywords": [
+          "grafo de repositorios",
+          "react-force-graph-2d",
+          "d3-force",
+          "octokit",
+          "zod",
+          "pipeline build time",
+          "resúmenes con llm",
+          "github pages"
+        ],
+        "confidence": "alta"
+      },
+      "size": 17.2,
+      "color": "#3178c6",
       "dashedBorder": false,
-      "cluster": 1
+      "cluster": 5
     },
     {
       "id": "PredictorMundial",
@@ -754,9 +1181,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": false,
-        "daysAlive": 114,
-        "daysSinceLastPush": 7,
-        "status": "activo"
+        "daysAlive": 238,
+        "daysSinceLastPush": 131,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Predictor de los partidos del Mundial 2026 basado en puntaje histórico acumulado de cada selección, con motor en Python y una interfaz web local para explorar fixture, ranking y cruces arbitrarios.",
@@ -786,10 +1213,10 @@
         ],
         "confidence": "media"
       },
-      "size": 10.4,
+      "size": 14,
       "color": "#3572A5",
-      "dashedBorder": false,
-      "cluster": 1
+      "dashedBorder": true,
+      "cluster": 2
     },
     {
       "id": "StudyHUD",
@@ -945,9 +1372,9 @@
         "hasCI": false,
         "hasDocker": false,
         "hasDocs": false,
-        "daysAlive": 5,
-        "daysSinceLastPush": 5,
-        "status": "activo"
+        "daysAlive": 129,
+        "daysSinceLastPush": 129,
+        "status": "pausado"
       },
       "summary": {
         "pitch": "Visor local y offline de material universitario que muestra resúmenes, exámenes y flashcards generados fuera de la app, para estudiantes sin acceso a APIs de IA pagas.",
@@ -977,21 +1404,532 @@
         ],
         "confidence": "alta"
       },
-      "size": 5.2,
+      "size": 8.8,
+      "color": "#3178c6",
+      "dashedBorder": true,
+      "cluster": 5
+    },
+    {
+      "id": "TrabajoPracticoENUT",
+      "repo": {
+        "name": "TrabajoPracticoENUT",
+        "description": "Trabajo practico de analisis de un alto volumen de datos en C",
+        "url": "https://github.com/VelazPedro/TrabajoPracticoENUT",
+        "homepage": null,
+        "topics": [],
+        "license": null,
+        "createdAt": "2026-05-29T13:37:09Z",
+        "pushedAt": "2026-05-31T22:10:15Z",
+        "commitCount": 5,
+        "stars": 0,
+        "forks": 0,
+        "languages": {
+          "C": 18178
+        },
+        "defaultBranch": "main",
+        "readme": "# TrabajoPracticoENUT\nTrabajo practico de analisis de un alto volumen de datos en C\n"
+      },
+      "analysis": {
+        "projectType": {
+          "value": "otro",
+          "evidence": "sin heurística concluyente"
+        },
+        "primaryFramework": {
+          "value": null,
+          "evidence": "sin framework detectado en dependencias"
+        },
+        "runtime": {
+          "value": "C",
+          "evidence": "lenguaje dominante por bytes (endpoint /languages)"
+        },
+        "database": {
+          "value": null,
+          "evidence": "sin base de datos detectada en dependencias"
+        },
+        "buildTools": {
+          "value": [],
+          "evidence": "sin herramientas de build detectadas"
+        },
+        "testTools": {
+          "value": [],
+          "evidence": "sin herramientas de test detectadas"
+        },
+        "dependencies": [],
+        "fileCount": 15,
+        "maxDepth": 2,
+        "topLevelDirs": [
+          "bin",
+          "obj"
+        ],
+        "hasTests": false,
+        "hasCI": false,
+        "hasDocker": false,
+        "hasDocs": false,
+        "daysAlive": 199,
+        "daysSinceLastPush": 197,
+        "status": "pausado"
+      },
+      "summary": {
+        "pitch": "Trabajo práctico en C para procesar y analizar un archivo CSV de gran volumen.",
+        "summary": "La evidencia disponible es escasa: un README de una línea que lo describe como análisis de un alto volumen de datos en C, y una estructura de archivos con main.c, funciones.c/.h, el dataset enut2021_base.csv y un archivo indice.bin. No hay documentación sobre las consultas implementadas ni sobre los resultados.",
+        "highlights": [
+          "Código separado entre main.c y un módulo funciones.c con su cabecera funciones.h.",
+          "Presencia de indice.bin junto al CSV, lo que sugiere un índice binario auxiliar para acceder a los datos, aunque el README no lo documenta."
+        ],
+        "techNotes": [
+          "C puro sin dependencias externas, organizado como proyecto de Code::Blocks (archivos .cbp, .depend y .layout).",
+          "El repositorio versiona artefactos de compilación (bin/Debug/Proyecto.exe y obj/Debug/*.o) y el dataset enut2021_base.csv."
+        ],
+        "domain": "datos",
+        "keywords": [
+          "lenguaje c",
+          "procesamiento de csv",
+          "enut 2021",
+          "archivo de índice binario",
+          "code::blocks",
+          "trabajo práctico"
+        ],
+        "confidence": "baja"
+      },
+      "size": 11.8,
+      "color": "#555555",
+      "dashedBorder": true,
+      "cluster": 3
+    },
+    {
+      "id": "hexagonos-de-babel",
+      "repo": {
+        "name": "hexagonos-de-babel",
+        "description": "Action-RPG en pixel art 2.5D en una Biblioteca de Babel procedural. Rust + Bevy.",
+        "url": "https://github.com/VelazPedro/hexagonos-de-babel",
+        "homepage": null,
+        "topics": [],
+        "license": null,
+        "createdAt": "2026-11-25T18:46:42Z",
+        "pushedAt": "2026-11-27T14:04:44Z",
+        "commitCount": 12,
+        "stars": 0,
+        "forks": 0,
+        "languages": {
+          "Rust": 1487597,
+          "WGSL": 4124,
+          "PowerShell": 1934
+        },
+        "defaultBranch": "main",
+        "readme": "# Hexágonos de Babel\n\nUn action-RPG de exploración y recolección en pixel art 2.5D, ambientado en una Biblioteca de\nBabel de galerías hexagonales infinitas. Cada hexágono tiene un libro procedural, y las palabras\nreales que aparecen en él deciden el escenario, los enemigos, el botín y su rareza. La\nprogresión no depende del azar. Todo es local y offline.\n\n## Compilar y ejecutar\n\nEl juego es **un solo ejecutable**: los datos, los sprites y los shaders van dentro, y en\nWindows el runtime de C se enlaza de forma estática. Para jugar alcanza con\n`hexagonos_de_babel.exe`.\n\nLa última versión compilada está en la raíz del repositorio:\n[descargar `hexagonos_de_babel.exe`](https://github.com/VelazPedro/hexagonos-de-babel/raw/main/hexagonos_de_babel.exe).\nRequiere Windows 10/11 de 64 bits. Usa la placa o gráfica integrada con DirectX 12 o Vulkan; si\nno puede (placa vieja, sin controlador de video o máquina virtual), pasa solo al **modo\ncompatible**, que dibuja todo con el procesador. Para forzarlo: `hexagonos_de_babel.exe --compat`.\nEl ejecutable no está firmado, así que Windows SmartScreen puede pedir confirmación: «Más\ninformación» → «Ejecutar de todas formas».\n\nPara compilarlo hace falta Rust estable (probado con 1.100.0). Windows 10/11 es la plataforma\nprincipal.\n\n```powershell\npowershell -ExecutionPolicy Bypass -File scripts/build-release.ps1   # deja el .exe en la raíz\ncargo run --release                                                 # o compilar y jugar\n```\n\nEl script además borra del binario las rutas de la máquina que compila, y falla si encuentra el\nnombre de usuario dentro. Para probar cambios en `assets/` sin recompilar, definí\n`HEXBABEL_ASSETS` con la ruta de esa carpeta. Si el juego no puede abrir o se cierra por un\nerror, lo avisa en una ventana y deja los detalles en `arranque.log`, junto a la partida. Ese archivo\nregistra cada intento de arranque y la placa detectada.\n\nEl icono se genera con los sprites del juego. Si cambia el protagonista, un test lo avisa; se\nregenera con `cargo run -- --icon-dump`.\n\nEn Linux se necesitan además los paquetes de desarrollo de ALSA, udev y X11 (en Debian/Ubuntu:\n`libasound2-dev libudev-dev libx11-dev pkg-config`). La compilación en Linux no se verificó en\nesta máquina.\n\nLa partida y las opciones se guardan en `%APPDATA%\\HexagonosDeBabel` (Linux:\n`~/.local/share/HexagonosDeBabel`). `HEXBABEL_SAVE_DIR` cambia esa carpeta.\n\n## Controles\n\n| Acción | Teclado y mouse | Gamepad |\n|---|---|---|\n| Moverse | WASD o flechas | stick izquierdo |\n| Atacar / recolectar (mantener: golpe cargado) | clic izquierdo o J | X |\n| Esquivar | Espacio | B |\n| Interactuar (puertas, escaleras, estaciones, cofres) | E | A |\n| Lanzar páginas | clic derecho o K | R2 |\n| Cambiar herramienta | rueda o F | R1 / L1 |\n| Leer el libro | R (o atacar con la Lente) | Y |\n| Beber tónico | Q | L2 |\n| Plantar antorcha | T | cruceta ↓ |\n| Lámpara de retorno | L | cruceta ↑ |\n| Inventario / Mapa | I / M | cruceta ← / → |\n| Habilidades / Glosario / Catálogo | H / G / C | desde la pausa |\n| Pausa | Escape | Start |\n\nEn los menús se navega con flechas, WASD, stick o cruceta. En las filas con `<` y `>`,\nizquierda y derecha cambian el valor; el volumen también se ajusta con clic o arrastre sobre la\nbarra. Enter, E o A eligen, y Escape o B\nvuelven. Q/Tab o L1/R1 cambian de pestaña, y X recicla un objeto. El inventario admite\narrastrar y soltar con el mouse; con teclado o gamepad, se toma un objeto y se suelta en otro\nlugar. Las teclas se pueden remapear en **Opciones → Remapear controles**.\n\n## Tu personaje\n\nAl empezar una partida elegís **cuerpo** (Hombre, Mujer o No binario), **piel**, **peinado**\n(7), **color de pelo** (9), **ojos** (6), **abrigo** (8), **capa** y **marca en la frente**.\n«Al azar» propone una combinación. Se puede cambiar cuando quieras desde **Pausa → Personaje**,\ny es solo estético: no cambia las estadísticas.\n\n**Nombre:** el creador tiene un campo de nombre (hasta 12 caracteres, con mayúsculas y tildes;\ncon gamepad o mouse, el botón «Teclado»). Se ve en letra tenue sobre el personaje y junto al\nnivel, y más tenue todavía en combate. Se oculta en **Opciones → Nombres en pantalla**.\n\n### Tu mascota\n\nTe acompaña desde el primer paso. En la pestaña **Mascota** del creador se eligen **nombre**,\n**pelaje** (7), **orejas** (paradas, caídas o una y una), **cola** (punta oscura, blanca o lisa),\n**ojos** (5) y **collar**. La inicial es un cachorro canela de orejas grandes y paradas.\n\nNo recibe daño ni puede morir. Al principio solo te sigue. Tiene su propio árbol, en\n**Habilidades**, que se paga con **los mismos puntos** que el tuyo:\n\n| Rama | Habilidades |\n|---|---|\n| Colmillo | Ataca a los enemigos cercanos que estén en la luz; luego muerde más seguido, más fuerte y con un salto que empuja. |\n| Olfato | Trae lo que quedó tirado; luego ayuda con el recurso que estás recolectando y sube el rinde. |\n| Vínculo | Mejoras chicas para vos: velocidad, vida que se recupera, experiencia y luz. |\n\nSus mordiscos no rompen escudos ni reflejos, y no activan tus efectos (quemar, robar vida, etc.).\n\n### El equipo se ve\n\nLo que llevás puesto se dibuja en el personaje, en el inventario y en el retrato:\n\n- **Armas:** lanza, tridente, espada, daga, estoque, sable, hacha, guadaña, maza, bastón, arco,\n  látigo y pluma. La herramienta en uso va en la mano y el arma pasa a la espalda.\n- **Armaduras:** coraza, capa, túnica, chaleco, escudo, yelmo, capucha, gorro, corona y máscara.\n- **Calzado, faroles y amuletos:** botas, sandalias, grebas y espuelas; linterna, vela, tea y\n  pebetero; colgante, anillo, frasco, bolsa y libro.\n\nLa forma depende de la palabra del objeto y el color, de su rareza o del tier.\n\n## Cómo se juega\n\n1. **Tu hexágono** (piso 1, centro) es la base. Juntá papel y piedra y construí la **Mesa de\n   encuadernador** en una baldosa de obra. Después vienen la Forja, el Alambique, el\n   Scriptorium y el Cofre.\n2. **Herramientas**: Cuchilla, Martillo, Lámpara y Lente, en seis tiers (Rústico, Hierro,\n   Latón, Plata, Cristal, Áureo). Los nodos de tier superior muestran un candado, y al\n   acercarte se ve qué herramienta y qué material hacen falta. **Cada cosa se recolecta con su\n   herramienta en la mano** (se cambia con F, la rueda o RB/LB): el **Martillo** rompe\n   estanterías, piedras, metales y vetas; la **Cuchilla**, enredaderas, códices y tinteros. Cada\n   mejora del Martillo rompe más rápido y suma 1 material por cosa rota, hasta +5.\n   **No todos los hexágonos traen lo mismo.** Estanterías y piedras hay en todos. Cada otro\n   material está seguro en el hexágono o en uno vecino, y en los demás aparece según su\n   antigüedad: el recién desbloqueado es el más raro. A veces un hexágono es rico en uno. El\n   latón aparece desde el piso 3, la plata desde el 8, el cristal (espejos) desde el 13 y el\n   vitral desde el 18. Lo que rompés en tu hexágono **no vuelve**.\n   **Piedras de afilar**: en la Forja, pestaña **Herramientas**. Son cinco (de hierro a áurea),\n   se hacen en orden y cada una suma **+3 de daño por golpe para siempre**.\n   Antes de fabricar o construir, la pantalla dice **qué hace** cada cosa y **en qué te ayuda**,\n   con tus números, y avisa si todavía te falta algo para usarla. Con **X** (clic derecho o\n   botón X del gamepad) se **fija** hasta 3 recetas: mientras jugás se ve cuánto falta de cada\n   material. Las que se hacen una sola vez se sueltan solas al fabricarlas.\n3. **Lámparas de retorno**: se encienden con aceite en cualquier sitio. Sirven de viaje rápido\n   y de punto de reaparición. Al morir, el 20 % de tus materiales queda en una bolsa que se\n   puede recuperar.\n4. **Escaleras**: en cada piso hay una cada pocos hexágonos, y siempre hay una puerta que\n   acerca a la más próxima. Para bajar a ciertos pisos hacen falta **Cuchilla y Martillo** de un\n   nivel mínimo (en multijugador alcanza con que uno los tenga). Subir no pide nada:\n\n   | Para llegar al piso | 4 | 8 | 13 | 18 |\n   |---|---|---|---|---|\n   | Nivel | Hierro | Latón | Plata | Cristal |\n5. **Guardianes**: cada 5 pisos, uno sella las escaleras. Cada uno deja una reliquia fija. El\n   del piso 10 abre el **Catálogo**.\n6. **Piso 30**: el Catálogo de catálogos. Después del final se abre el **Modo infinito**.\n\n### Mejoras de las mesas\n\nAdemás de fabricar, tres mesas **mejoran** tus cosas. Se hace en la mesa, en su pestaña propia.\nPara cada objeto elegís **una** de tres mejoras, de nivel I a III. No hay azar y quedan siempre\nactivas. **Cambiar de mejora conserva el nivel** y cuesta lo que ese nivel.\n\n| Mesa (pestaña) | Objeto | Para elegir |\n|---|---|---|\n| Forja (**Templar**) | Cuchilla | quemar · robar vida · golpe doble |\n| | Martillo | más materiales · romper más rápido · más empuje |\n| | Lámpara | más luz · más daño en lo oscuro · curarte |\n| | Lente | aprender más al leer · atraer objetos · más experiencia |\n| Mesa de encuadernador (**Encuadernar**) | Cuaderno | defensa · vida · velocidad |\n| | Páginas | más daño · quemar · gastar menos energía |\n| | Antorchas | más alcance · curar cerca · quemar enemigos cercanos |\n| Alambique (**Destilar**) | Tónico | curar más · dar energía · más por tanda |\n| | Tinta | más por tanda · inscribir más barato · envenenar |\n\nEn la Forja, el nivel I pide esa herramienta en Hierro, el II en Plata y el III en Cristal. «Más\nmateriales» no supera el tope de +5 del Martillo: sirve para llegar antes. El efecto de una\nantorcha mejorada sirve a los dos jugadores.\n\n### Interfaces y estadísticas\n\nCada pantalla tiene su estilo: color, marco, fondo, emblema y, en la mayoría, algo que se mueve\ndetrás. La Forja es de hierro con brasas, la Mesa de encuadernador de cuero cosido, el\nAlambique de vidrio y cobre, el Mapa una mesa de cartógrafo, y así con todas. Toda opción tiene\nborde; la señalada se ilumina.\n\nEn **Pausa → Estadísticas** se ve lo hecho por tu personaje: tiempo jugado, piso más profundo,\nhexágonos visitados y caídas; enemigos, élites, guardianes y daño; libros, páginas, palabras y\nfrases canónicas; y materiales, cosas rotas, objetos fabricados y mejoras. En una partida\nanterior, el tiempo, el piso, los hexágonos y los guardianes salen de lo ya guardado, las\npalabras del Glosario y el resto empieza en cero. Releer un libro no suma.\n\n## Multijugador (2 jugadores)\n\nDesde el menú principal: **Multijugador**.\n\n**Alcanza con el `.exe`**: la otra PC no necesita ningún otro archivo. Las dos tienen que usar\nla **misma versión**.\n\n1. El anfitrión elige **Crear una sala** y le pasa el código de 24 caracteres a su compañero.\n2. El compañero lo pega en **Multijugador** y pulsa **Unirme**. Entra con su propio personaje.\n3. Si por la vía normal no puede entrar, a los pocos segundos le aparece un **código de\n   respuesta**. Se lo manda al anfitrión, que lo pega en la pantalla de la sala (**Pegar**). Se\n   conectan solos. El invitado no tiene que cerrar esa pantalla.\n4. Cada uno guarda su progreso en su PC; el mundo es el del anfitrión.\n\nReglas: se pasa de hexágono cuando pasan los dos (puerta: los dos en la misma; escalera o\nportal: los dos pulsan interactuar). La pausa es individual y el mundo solo se detiene cuando los\ndos pausan. Si uno cae, el otro lo levanta quedándose a su lado.\n\n**Por internet, sin VPN y sin tocar el router:** si el router del anfitrión abre el puerto solo\n(UPnP), se entra directo. Si no, el código de respuesta permite que las dos PC se encuentren.\nAlgunas redes lo bloquean: en ese caso conviene probar que aloje la otra persona. `--net-check`\ndice qué esperar desde una PC. Detalles, límites y seguridad en [MULTIPLAYER.md](MULTIPLAYER.md).\n\nLa primera vez, Windows puede avisar dos cosas:\n- **«Windows protegió tu PC»** (el `.exe` no está firmado): **Más información → Ejecutar de todas\n  formas**.\n- **Permiso de red:** hay que aceptarlo. Si se canceló, se habilita en **Seguridad de Windows →\n  Firewall → Permitir una aplicación**.\n\n## La Biblioteca\n\n### Semillas\n\nCada partida tiene una `world_seed` de 64 bits: al azar o escrita por vos. Cualquier texto vale\ncomo semilla. Cada sitio se genera en el momento a partir de\n`blake3(world_seed ‖ piso ‖ q ‖ r)`, con sub-semillas separadas para texto, trazado,\nenemigos, botín y decoración. La misma semilla y coordenada dan **siempre** el mismo sitio.\nTus cambios (recursos agotados, cofres, antorchas, lámparas, puertas abiertas) se guardan\naparte.\n\n### El libro\n\n- **Inscripción** (80 caracteres de un alfabeto de 30: a–z, ñ, espacio, coma y punto). Es una\n  permutación invertible de la dirección del sitio: una red de Feistel de 10 rondas sobre 394\n  bits con *cycle-walking*. Cada texto de 80 caracteres tiene exactamente una dirección.\n- **Cuerpo** (3 páginas de 40 × 80): galimatías con palabras reales intercaladas. La proporción\n  de palabras reales crece con la profundidad: unas 6 por sitio en el piso 1 y unas 26 en el\n  piso 30.\n\n### Palabras\n\nEl léxico tiene 1218 palabras en 8 categorías. Una palabra solo cuenta si está entera (entre\nespacios, puntuación o bordes).\n\n| Categoría | Efecto en el sitio |\n|---|---|\n| Bioma | paleta, peligros y música (11 galerías) |\n| Luz | nivel y temperatura de la luz ambiente |\n| Orientación | trazado (laberinto, espiral, arena, islas, pozo), escaleras y puertas |\n| Criatura | qué enemigos aparecen (10 arquetipos) |\n| Cualidad | junto a una criatura, la modifica (24 modificadores) |\n| Material | deja más nodos de ese material |\n| Objeto | botín con nombre |\n| Acción | efectos para el equipo |\n\n**Frases**: «lobo sombrío» (criatura u objeto + cualidad, pegadas) crea un **élite** con nombre\npropio o un cofre. Las **61 frases canónicas** dejan un cofre con un objeto Canónico. Un sitio\nsin palabras descriptivas ni de orientación es tranquilo.\n\n### Rareza\n\nLa decide la palabra, no la suerte:\n\n`rareza base + longitud (≥7: +1; ≥10: +2) + frase (+1) + inscripción (+1) + piso/10`\n\n| Puntos | Rareza |\n|---|---|\n| ≤2 | Común |\n| 3 | Poco común |\n| 4 | Raro |\n| 5–6 | Épico |\n| ≥7 | Legendario |\n| frase canónica | Canónico |\n\nLa rareza escala las estadísticas y decide cuántos efectos de palabra lleva un objeto (de 0 a\n3).\n\n### Leer e inscribir\n\nCon la **Lente** se abre el libro. Las palabras encontradas entran al **Glosario**, dan\nexperiencia y quedan disponibles en el **Scriptorium**. Ahí podés **inscribirlas** sobre tu\nequipo gastando tinta, para sumarle su efecto.\n\n### El Catálogo\n\nEscribí una frase de hasta 80 caracteres y gastá **Índices**, según la rareza de las palabras\nbuscadas. Viajás al sitio cuya inscripción es exactamente esa frase, así que sus palabras le dan\nforma. Los sitios remotos tienen dificultad igual al piso actual + 2, sus palabras nunca superan\nlo Épico y tienen un portal de regreso.\n\n## Depuración\n\n| Opción | Qué hace |\n|---|---|\n| `F3` | overlay con FPS, actores, entidades, luces y sitio |\n| `--atlas-dump [archivo.png]` | exporta el atlas de sprites |\n| `--screenshot <seed> <piso> <q> <r> [--out f.png] [--seconds n] [--screen nombre]` | renderiza un sitio, o una pantalla de la interfaz, a PNG |\n| `--find <seed> <criterio>` | busca un sitio: `elite`, `canon`, `dark`, `bright`, `guardian:<piso>`, `biome:<id>`, `layout:<tipo>` |\n| `--bench [segundos]` | 40 enemigos, 64 luces y partículas, sin vsync |\n| `--mute` | sin audio |\n| `--compat` | modo sin placa de video |\n| `--net-check` | dice cómo se podrá entrar a una sala creada en esta PC (abre y cierra el puerto un instante) |\n| `--coop-host <archivo>` / `--coop-join <código>` | pruebas de multijugador en una sola PC |\n| `--coop-direct <archivo>` | junto con las anteriores: prueba la conexión directa sin red |\n| `--help` | ayuda |\n\n## Pruebas\n\n```powershell\ncargo test --workspace                                      # unitarias, proptest e integración\ncargo test --workspace --release -- --include-ignored       # + estrés (10.000 sitios) y progresión completa\ncargo clippy --all-targets -- -D warnings\ncargo fmt --all --check\n```\n\n## Limitaciones conocidas\n\n- El **balance de duración** (primer guardián en 20–30 minutos, final en 8–12 horas) está\n  estimado a partir de las curvas. El bot de progresión verifica materiales y accesos, no el\n  ritmo ni la dificultad del combate: falta probarlo con jugadores.\n- No se verificó con un **gamepad físico** ni escuchando el **audio**. La navegación sin mouse\n  se prueba con entradas simuladas, y los sonidos, con tests de señal.\n- La compilación en **Linux** no se probó.\n- El **balance de la mascota** (daño, alcance, costo en puntos) no se probó jugando. Con sus 10\n  habilidades, completar los dos árboles pide 42 puntos en lugar de 32.\n- El **multijugador** se probó con dos juegos en una misma PC, con un router simulado y con\n  redes con pérdida simuladas; **no entre dos PC reales de redes distintas**. La conexión directa\n  puede fallar si alguna red cambia de puerto según el destino (común en datos móviles). La\n  conexión está firmada pero no cifrada.\n- El **balance nuevo** (piedras de afilar y enemigos con menos vida) está calculado en golpes,\n  no probado jugando. Tampoco las mejoras de mesa, las puertas entre pisos ni la variedad de\n  materiales.\n\n## Estructura\n\n- `core/` (`babel_core`, sin Bevy): Biblioteca, generación, simulación del juego, progresión,\n  guardado y bot de progresión.\n- `src/`: capa de Bevy (dibujo, luz en WGSL, interfaz, audio, entrada y herramientas).\n- `assets/data/*.ron` (balance y contenido; `pet_skills.ron` es el árbol de la mascota),\n  `assets/sprites/*.ron` (pixel art como filas de caracteres; `hero.ron` son las capas del\n  protagonista y `pet.ron` las piezas de la mascota) y `assets/shaders/*.wgsl`.\n"
+      },
+      "analysis": {
+        "projectType": {
+          "value": "otro",
+          "evidence": "sin heurística concluyente"
+        },
+        "primaryFramework": {
+          "value": null,
+          "evidence": "sin framework detectado en dependencias"
+        },
+        "runtime": {
+          "value": "Rust",
+          "evidence": "manifiesto: Cargo.toml"
+        },
+        "database": {
+          "value": null,
+          "evidence": "sin base de datos detectada en dependencias"
+        },
+        "buildTools": {
+          "value": [],
+          "evidence": "sin herramientas de build detectadas"
+        },
+        "testTools": {
+          "value": [],
+          "evidence": "sin herramientas de test detectadas"
+        },
+        "dependencies": [
+          {
+            "name": "babel_core.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "bevy",
+            "version": "=0.20.1",
+            "type": "prod"
+          },
+          {
+            "name": "winit",
+            "version": "=0.30.13",
+            "type": "prod"
+          },
+          {
+            "name": "serde.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "ron.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "postcard.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "blake3.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "rand_chacha.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "blake3.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "num-bigint.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "num-traits.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "aho-corasick.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "serde.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "ron.workspace",
+            "version": "true",
+            "type": "prod"
+          },
+          {
+            "name": "postcard.workspace",
+            "version": "true",
+            "type": "dev"
+          },
+          {
+            "name": "proptest.workspace",
+            "version": "true",
+            "type": "dev"
+          }
+        ],
+        "fileCount": 208,
+        "maxDepth": 4,
+        "topLevelDirs": [
+          "assets",
+          "core",
+          "docs",
+          "screenshots",
+          "scripts",
+          "src"
+        ],
+        "hasTests": false,
+        "hasCI": false,
+        "hasDocker": false,
+        "hasDocs": true,
+        "daysAlive": 19,
+        "daysSinceLastPush": 17,
+        "status": "activo"
+      },
+      "summary": {
+        "pitch": "Action-RPG de exploración y recolección en pixel art 2.5D, escrito en Rust con Bevy, ambientado en una Biblioteca de Babel procedural donde las palabras reales de cada libro definen escenario, enemigos y botín.",
+        "summary": "El juego toma la Biblioteca de Babel como mundo: cada galería hexagonal contiene un libro generado y las palabras reales que aparecen en él, tomadas de un léxico de 1218 entradas en 8 categorías, deciden bioma, luz, trazado, enemigos, botín y rareza, de modo que la progresión no depende del azar. Cada sitio se genera de forma determinista desde blake3(world_seed ‖ piso ‖ q ‖ r), con sub-semillas separadas por aspecto, y los cambios del jugador se guardan aparte. La lógica vive en un crate core sin Bevy y la capa de Bevy se ocupa de dibujo, luz en WGSL, interfaz, audio y entrada. Se distribuye como un único ejecutable para Windows con datos, sprites y shaders embebidos, incluye modo compatible por CPU y multijugador cooperativo de dos jugadores. El README declara como pendientes el balance probado con jugadores, la compilación en Linux y el multijugador entre dos PC de redes distintas.",
+        "highlights": [
+          "La inscripción de 80 caracteres de cada libro es una permutación invertible de la dirección del sitio: red de Feistel de 10 rondas sobre 394 bits con cycle-walking, lo que permite que el Catálogo viaje al sitio cuya inscripción coincide con una frase escrita.",
+          "Workspace de Cargo con babel_core separado del motor: generación, simulación, progresión, guardado y un bot de progresión quedan aislados de Bevy y con tests propios (unitarios, proptest y pruebas de estrés de 10.000 sitios marcadas como ignored).",
+          "Contenido y balance en archivos RON (biomas, enemigos, ítems, recetas, léxico, habilidades) y pixel art definido como filas de caracteres en assets/sprites/*.ron, empaquetados dentro del binario.",
+          "Multijugador de 2 jugadores con código de sala, mensajes binarios con postcard y conexión directa por UPnP o intercambio de código de respuesta (módulos stun, upnp y direct en src/net); el README aclara que la conexión está firmada pero no cifrada."
+        ],
+        "techNotes": [
+          "Rust edición 2024 con Bevy 0.20 en configuración reducida (render 2D, winit, gilrs para gamepad, audio wav) y dependencias fijadas con versión exacta en el workspace.",
+          "Render con shaders WGSL de luz y composición y un renderer por software (src/render/software.rs) que se activa solo o con --compat cuando no hay DirectX 12 ni Vulkan.",
+          "Perfil release con LTO fat, codegen-units = 1 y strip; el script build-release.ps1 elimina rutas de la máquina de compilación y falla si encuentra el nombre de usuario en el binario.",
+          "Flags de depuración para exportar el atlas, renderizar un sitio a PNG, buscar sitios por criterio, benchmark y pruebas de cooperativo en una sola PC."
+        ],
+        "domain": "videojuegos",
+        "keywords": [
+          "rust",
+          "bevy",
+          "generación procedural",
+          "red de feistel",
+          "pixel art 2.5d",
+          "action-rpg",
+          "multijugador cooperativo",
+          "shaders wgsl"
+        ],
+        "confidence": "alta"
+      },
+      "size": 15.1,
+      "color": "#dea584",
+      "dashedBorder": false,
+      "cluster": 4
+    },
+    {
+      "id": "nellcstudio",
+      "repo": {
+        "name": "nellcstudio",
+        "description": null,
+        "url": "https://github.com/VelazPedro/nellcstudio",
+        "homepage": "https://nellcstudio.vercel.app/",
+        "topics": [],
+        "license": null,
+        "createdAt": "2026-12-05T02:01:54Z",
+        "pushedAt": "2026-12-05T02:15:54Z",
+        "commitCount": 5,
+        "stars": 0,
+        "forks": 0,
+        "languages": {
+          "JavaScript": 80529,
+          "CSS": 57971,
+          "HTML": 26230
+        },
+        "defaultBranch": "main",
+        "readme": "# Nellcstudio® — Terminal Experience\n\nPortfolio estático (HTML + CSS + JS vanilla, sin dependencias ni build). Abrí `index.html` o servilo con cualquier hosting estático (Vercel, Netlify, GitHub Pages…).\n\n```\nindex.html\ncss/       fonts · tokens · base · boot · layout · components · projects\njs/        boot · projects-data · projects-render · ui · terminal · contact\nProyectos/ imágenes y videos originales de los proyectos\nfonts/     README con instrucciones para CY Grotesk STD e Inter\n```\n\n## Cómo agregar o editar proyectos\n\nTodos los proyectos se administran desde `js/projects-data.js` (sin tocar el HTML ni reconstruir componentes):\n\n- **Proyectos digitales (`digitalProjects`)**: orden actual `01` No te rindas, `02` Proyecto Castor, `03` Después, `04` Chequeate, `05` Estamos Sanando. Cada entrada admite `layout` (`transmedia-game`, `newsgame-editorial`, `mobile-app-demo`, `desktop-app-demo`, `web-case-study`), `media`, `problem`, `process`, `features`, `siteSections`, `role`, `methodology`, `toolkit` y `cta`.\n- **Proyectos audiovisuales (`audiovisualProjects`)**: sección independiente `06 / Audiovisual Projects` con grilla modular (`size: \"featured\" | \"wide\" | \"standard\"`). Al sumar nuevas categorías, los filtros por categoría se activan automáticamente.\n\n## Cosas para completar cuando quieras\n\n| Qué | Dónde |\n|---|---|\n| Imágenes de referencia opcionales para **Después** y **Chequeate** | `Proyectos/` + campo `media.heroImage` en `js/projects-data.js` |\n| Tipografías CY Grotesk STD e Inter | `fonts/README.md` y `css/fonts.css` |\n| Servicio del formulario | atributo `data-endpoint` de `<form id=\"contactForm\">` en `index.html` |\n| `canonical`, `og:url`, `og:image` | `<head>` de `index.html` cuando exista el dominio |\n\n## Prompt del hero\n\nComandos disponibles: `help`, `explore`, `cd <projects|audiovisual|disciplines|about|contact>`, `open <1-5>` (o `6` para audiovisual), `whoami`, `instagram`, `clear`, `replay`.\n"
+      },
+      "analysis": {
+        "projectType": {
+          "value": "web-app",
+          "evidence": "index.html presente en el repo"
+        },
+        "primaryFramework": {
+          "value": null,
+          "evidence": "sin framework detectado en dependencias"
+        },
+        "runtime": {
+          "value": "JavaScript",
+          "evidence": "lenguaje dominante por bytes (endpoint /languages)"
+        },
+        "database": {
+          "value": null,
+          "evidence": "sin base de datos detectada en dependencias"
+        },
+        "buildTools": {
+          "value": [],
+          "evidence": "sin herramientas de build detectadas"
+        },
+        "testTools": {
+          "value": [],
+          "evidence": "sin herramientas de test detectadas"
+        },
+        "dependencies": [],
+        "fileCount": 27,
+        "maxDepth": 1,
+        "topLevelDirs": [
+          "Proyectos",
+          "css",
+          "fonts",
+          "js"
+        ],
+        "hasTests": false,
+        "hasCI": false,
+        "hasDocker": false,
+        "hasDocs": false,
+        "daysAlive": 10,
+        "daysSinceLastPush": 10,
+        "status": "activo"
+      },
+      "summary": {
+        "pitch": "Portfolio estático de un estudio de diseño y producción audiovisual con interfaz de terminal, orientado a mostrar proyectos digitales y audiovisuales a potenciales clientes.",
+        "summary": "Sitio de portfolio en HTML, CSS y JavaScript vanilla, sin dependencias ni paso de build, desplegable en cualquier hosting estático. El hero simula una terminal con comandos propios (help, explore, cd, open, whoami, clear, replay) para navegar las secciones. Los proyectos se declaran en js/projects-data.js, separados en proyectos digitales con layouts por tipo (juego transmedia, newsgame, demo de app, caso web) y proyectos audiovisuales en grilla modular con filtros por categoría. Quedan pendientes el endpoint del formulario de contacto, las tipografías y los metadatos canonical/og.",
+        "highlights": [
+          "Contenido desacoplado del markup: todos los proyectos se editan en js/projects-data.js sin tocar index.html.",
+          "Hero con prompt de terminal que acepta comandos de navegación como alternativa al scroll.",
+          "Layouts de proyecto seleccionables por entrada (transmedia-game, newsgame-editorial, mobile-app-demo, desktop-app-demo, web-case-study)."
+        ],
+        "techNotes": [
+          "HTML + CSS + JS vanilla sin dependencias ni build; se sirve abriendo index.html o desde un hosting estático.",
+          "CSS dividido por responsabilidad (tokens, base, boot, layout, components, projects) y JS por módulo (boot, terminal, projects-render, contact, ui).",
+          "Formulario de contacto configurable mediante el atributo data-endpoint, sin servicio definido en el repo.",
+          "Sin tests ni CI; los assets de proyectos (imágenes y videos) se versionan en Proyectos/."
+        ],
+        "domain": "portafolio personal",
+        "keywords": [
+          "terminal interactiva",
+          "javascript vanilla",
+          "sitio estático",
+          "portfolio audiovisual",
+          "newsgame",
+          "transmedia",
+          "design tokens"
+        ],
+        "confidence": "media"
+      },
+      "size": 11.8,
+      "color": "#f1e05a",
+      "dashedBorder": false,
+      "cluster": 1
+    },
+    {
+      "id": "paginapersonal",
+      "repo": {
+        "name": "paginapersonal",
+        "description": "https://velazpedro.github.io/paginapersonal/",
+        "url": "https://github.com/VelazPedro/paginapersonal",
+        "homepage": null,
+        "topics": [],
+        "license": null,
+        "createdAt": "2026-12-09T21:38:29Z",
+        "pushedAt": "2026-12-10T13:49:17Z",
+        "commitCount": 3,
+        "stars": 1,
+        "forks": 0,
+        "languages": {
+          "TypeScript": 162806,
+          "CSS": 37806,
+          "HTML": 2682
+        },
+        "defaultBranch": "main",
+        "readme": "# PEDRO//DESK\n\nLanding de portafolio de Pedro Ezequiel Velaz: una mesa de ayuda retro en pixel art.\nVite + TypeScript (strict) en vanilla, sin backend y sin requests externos en runtime.\n\n## Requisitos\n\nNode.js 20 o más nuevo.\n\n## Uso\n\n```bash\nnpm install\nnpm run dev      # desarrollo\nnpm test         # tests del matcher, placeholders y mailto\nnpm run build    # build estático en dist/\nnpm run preview  # servir dist/ localmente\n```\n\n## Versión de un solo archivo (sin servidor)\n\n```bash\nnpm run build:html\n```\n\nGenera `dist-html/PedroDesk.html`: un único archivo con todo adentro (código, estilos, fuentes,\nsprites y el CV). Se abre con doble click en cualquier navegador, sin npm ni internet.\nPara actualizarlo después de cambiar datos o proyectos, volvé a correr ese comando.\n\n## CV\n\nCopiá tu CV a `public/cv.pdf` **antes** de `npm run dev` / `npm run build`.\nSi el archivo no existe, los botones de CV no se renderizan (se chequea en `vite.config.ts`).\n\n## Seguridad\n\nEs un sitio estático: no hay servidor, base de datos ni login, así que no existe superficie para\nSQL injection ni robo de sesiones. Lo que sí tiene:\n\n- **Content Security Policy** (en `vite.config.ts`): solo se ejecuta código propio, la página no se\n  conecta a ningún servidor (`connect-src 'none'`) y no se puede embeber contenido externo.\n  `PedroDesk.html` lleva su propia política, que habilita únicamente su script por hash SHA-256.\n- **Referrer policy `no-referrer`**: los links externos no reciben desde qué página llegaron.\n- **Sin datos sensibles en el código**: el teléfono no viaja en el bundle si `showPhone` es `false`\n  (un test lo controla) y `public/cv.pdf` está en `.gitignore`.\n- Todo texto dinámico se escapa antes de insertarse; los valores del formulario se validan\n  contra listas conocidas; links externos con `rel=\"noopener\"`; sin source maps en producción.\n- Tests que verifican que los links sean https a dominios conocidos y que los datos no traigan HTML.\n- `npm audit`: 0 vulnerabilidades.\n\nLímite de GitHub Pages: no permite cabeceras HTTP propias, así que no hay `X-Frame-Options` ni\nHSTS configurables (GitHub ya sirve todo por HTTPS).\n\n## Deploy (GitHub Pages)\n\n`.github/workflows/deploy.yml` compila y publica el sitio en cada `git push` a `main`:\ninstala, corre los tests, compila con la ruta del repo y publica `dist/` en GitHub Pages.\n\nUna sola vez, en el repo de GitHub: **Settings > Pages > Source: GitHub Actions**.\nLa URL queda en `https://<usuario>.github.io/<repo>/`.\n\n## Cómo funciona\n\n1. **Pantalla de inicio** (`src/ui/splash.ts`): escena pixel animada y botón ENTRAR (o Enter).\n2. **Hero** (`src/ui/hero.ts`): nombre, rol, ficha con puesto actual, estudios e idiomas, accesos\n   directos y los proyectos marcados como `featured`.\n3. **Mesa de ayuda** (`src/ui/ticket.ts` + `src/data/tickets.ts`): el visitante pide un ticket por categoría,\n   el agente lo procesa (Abierto → Asignado → En curso → Resuelto) y lo cierra mostrando los proyectos de\n   esa categoría, las herramientas con nombre propio y las tareas del CV relacionadas.\n4. **Base de conocimiento, Historial, Inventario y Contacto**, todo armado desde `src/data/`.\n   El contacto ofrece Gmail, Outlook, la app de correo (`mailto:`) o copiar el mensaje.\n\n## Idiomas\n\nLa página arranca en **inglés** y el botón ES/EN de la barra (o \"Español\" en la pantalla de inicio)\ncambia todo al instante. La elección se recuerda en el navegador.\n\n- Textos de la interfaz: `src/i18n.ts` (objetos `es` y `en`; TypeScript avisa si falta una clave).\n- Datos en inglés (proyectos, experiencia, formación, inventario, comentarios del ticket): `src/data/en.ts`.\n- Si agregás un proyecto, sumá también su traducción en `projectsEn`: un test falla si falta.\n\n## Datos\n\n- `src/data/projects.ts` — proyectos (Base de conocimiento)\n- `src/data/experience.ts` — experiencia, formación, voluntariado e inventario\n- `src/data/contact.ts` — contacto. El teléfono se oculta con `showPhone: false`.\n\n### Agregar o actualizar un proyecto\n\nEditá `src/data/projects.ts` (copiá un bloque y cambiá `id`, textos, `categories` y `keywords`).\nSi cambia la cantidad de proyectos o cuáles tienen demo/descarga, ajustá esos dos tests en\n`tests/site.test.ts`. Después: `npm test` y `npm run build`.\n\n## Easter eggs\n\n- Código Konami (arriba, arriba, abajo, abajo, izquierda, derecha, izquierda, derecha, B, A): modo incidente mayor.\n- 5 clicks en el LED \"Agente en línea\".\n"
+      },
+      "analysis": {
+        "projectType": {
+          "value": "web-app",
+          "evidence": "index.html presente en el repo"
+        },
+        "primaryFramework": {
+          "value": null,
+          "evidence": "sin framework detectado en dependencias"
+        },
+        "runtime": {
+          "value": "Node",
+          "evidence": "manifiesto: package.json"
+        },
+        "database": {
+          "value": null,
+          "evidence": "sin base de datos detectada en dependencias"
+        },
+        "buildTools": {
+          "value": [
+            "Vite"
+          ],
+          "evidence": "archivos de configuración: Vite"
+        },
+        "testTools": {
+          "value": [
+            "Vitest"
+          ],
+          "evidence": "dependencias: Vitest"
+        },
+        "dependencies": [
+          {
+            "name": "@fontsource/jetbrains-mono",
+            "version": "^5.1.0",
+            "type": "prod"
+          },
+          {
+            "name": "@fontsource/pixelify-sans",
+            "version": "^5.1.0",
+            "type": "prod"
+          },
+          {
+            "name": "typescript",
+            "version": "^5.6.0",
+            "type": "dev"
+          },
+          {
+            "name": "vite",
+            "version": "^6.0.0",
+            "type": "dev"
+          },
+          {
+            "name": "vite-plugin-singlefile",
+            "version": "^2.3.4",
+            "type": "dev"
+          },
+          {
+            "name": "vitest",
+            "version": "4.1.12",
+            "type": "dev"
+          }
+        ],
+        "fileCount": 44,
+        "maxDepth": 2,
+        "topLevelDirs": [
+          ".github",
+          "public",
+          "src",
+          "tests"
+        ],
+        "hasTests": true,
+        "hasCI": true,
+        "hasDocker": false,
+        "hasDocs": false,
+        "daysAlive": 5,
+        "daysSinceLastPush": 4,
+        "status": "activo"
+      },
+      "summary": {
+        "pitch": "Landing de portafolio estática con estética de mesa de ayuda retro en pixel art, pensada para presentar perfil, experiencia y proyectos de soporte técnico a reclutadores.",
+        "summary": "El sitio presenta un perfil profesional bajo la metáfora de una mesa de ayuda: el visitante abre un ticket por categoría y el agente lo recorre por estados (Abierto, Asignado, En curso, Resuelto) hasta mostrar los proyectos, herramientas y tareas del CV relacionados. Está hecho en Vite + TypeScript strict sin framework ni backend, con todo el contenido declarado en src/data/ y textos bilingües ES/EN. Además del build estático publicado en GitHub Pages, genera una versión de un solo archivo HTML con código, fuentes, sprites y CV embebidos, que se abre sin servidor ni conexión. Los tests en Vitest cubren el matcher de tickets, placeholders, mailto y la consistencia de los datos.",
+        "highlights": [
+          "Flujo de ticket como navegación principal: categorías mapeadas a proyectos, herramientas y tareas del CV desde src/data/tickets.ts.",
+          "Content Security Policy definida en vite.config.ts con connect-src 'none'; la versión de un solo archivo habilita su script por hash SHA-256.",
+          "Build alternativo con vite-plugin-singlefile que produce PedroDesk.html autocontenido, usable offline con doble click.",
+          "Datos sensibles controlados por configuración y tests: el teléfono no entra al bundle si showPhone es false y cv.pdf queda fuera del repo."
+        ],
+        "techNotes": [
+          "Vite + TypeScript strict en vanilla, sin framework de UI; vistas separadas en src/ui/ (splash, hero, ticket, knowledge-base, shift-log, inventory).",
+          "i18n propio en src/i18n.ts con objetos es/en tipados y traducciones de datos en src/data/en.ts; un test falla si falta la traducción de un proyecto.",
+          "Fuentes JetBrains Mono y Pixelify Sans vía @fontsource, empaquetadas localmente para no hacer requests externos en runtime.",
+          "Workflow de GitHub Actions que corre tests, compila con la ruta del repo y publica dist/ en GitHub Pages en cada push a main."
+        ],
+        "domain": "portafolio personal",
+        "keywords": [
+          "mesa de ayuda",
+          "pixel art",
+          "content security policy",
+          "vite-plugin-singlefile",
+          "i18n es/en",
+          "github pages",
+          "typescript vanilla",
+          "sitio estático"
+        ],
+        "confidence": "alta"
+      },
+      "size": 10,
       "color": "#3178c6",
       "dashedBorder": false,
-      "cluster": 0
+      "cluster": 5
     }
   ],
   "edges": [
     {
-      "source": "BuscadorEnExcel",
-      "target": "DetectorManos",
-      "weight": 0.277,
+      "source": "Botwhatsapp",
+      "target": "BuscadorEnExcel",
+      "weight": 0.291,
       "reasons": [
         {
           "kind": "lenguaje",
-          "weight": 0.19897585862075676,
+          "weight": 0.1988279691400362,
+          "detail": "similitud de lenguajes: 99%"
+        },
+        {
+          "kind": "dependencias",
+          "weight": 0.09210526315789473,
+          "detail": "dependencias compartidas: 26%"
+        }
+      ]
+    },
+    {
+      "source": "BuscadorEnExcel",
+      "target": "DetectorManos",
+      "weight": 0.276,
+      "reasons": [
+        {
+          "kind": "lenguaje",
+          "weight": 0.1984733521801185,
           "detail": "similitud de lenguajes: 99%"
         },
         {
@@ -1002,20 +1940,92 @@
       ]
     },
     {
-      "source": "BuscadorEnExcel",
-      "target": "CalculadoraMonotributo",
-      "weight": 0,
-      "reasons": []
-    },
-    {
-      "source": "ITLeveling",
-      "target": "PredictorMundial",
-      "weight": 0.039,
+      "source": "DetectorManos",
+      "target": "paginapersonal",
+      "weight": 0.253,
       "reasons": [
         {
           "kind": "lenguaje",
-          "weight": 0.03920235941781652,
-          "detail": "similitud de lenguajes: 20%"
+          "weight": 0.1942380472657543,
+          "detail": "similitud de lenguajes: 97%"
+        },
+        {
+          "kind": "dependencias",
+          "weight": 0.05833333333333333,
+          "detail": "dependencias compartidas: 17%"
+        }
+      ]
+    },
+    {
+      "source": "Portafolio",
+      "target": "StudyHUD",
+      "weight": 0.264,
+      "reasons": [
+        {
+          "kind": "lenguaje",
+          "weight": 0.19915254727699622,
+          "detail": "similitud de lenguajes: 100%"
+        },
+        {
+          "kind": "dependencias",
+          "weight": 0.06481481481481481,
+          "detail": "dependencias compartidas: 19%"
+        }
+      ]
+    },
+    {
+      "source": "Portafolio",
+      "target": "paginapersonal",
+      "weight": 0.427,
+      "reasons": [
+        {
+          "kind": "lenguaje",
+          "weight": 0.19488824965001214,
+          "detail": "similitud de lenguajes: 97%"
+        },
+        {
+          "kind": "dependencias",
+          "weight": 0.015909090909090907,
+          "detail": "dependencias compartidas: 5%"
+        },
+        {
+          "kind": "topics",
+          "weight": 0.016666666666666666,
+          "detail": "topics/keywords compartidos: 7%"
+        },
+        {
+          "kind": "dominio",
+          "weight": 0.1,
+          "detail": "mismo dominio: portafolio personal"
+        },
+        {
+          "kind": "mencion-cruzada",
+          "weight": 0.1,
+          "detail": "un README menciona o enlaza al otro repo"
+        }
+      ]
+    },
+    {
+      "source": "CalculadoraMonotributo",
+      "target": "TrabajoPracticoENUT",
+      "weight": 0.2,
+      "reasons": [
+        {
+          "kind": "lenguaje",
+          "weight": 0.2,
+          "detail": "similitud de lenguajes: 100%"
+        }
+      ]
+    },
+    {
+      "source": "ITLeveling",
+      "target": "nellcstudio",
+      "weight": 0.059,
+      "reasons": [
+        {
+          "kind": "lenguaje",
+          "weight": 0.05880904486966013,
+          "detail": "similitud de lenguajes: 29%"
         }
       ]
     },
@@ -1033,18 +2043,6 @@
           "kind": "dependencias",
           "weight": 0.015909090909090907,
           "detail": "dependencias compartidas: 5%"
-        }
-      ]
-    },
-    {
-      "source": "BuscadorEnExcel",
-      "target": "StudyHUD",
-      "weight": 0.199,
-      "reasons": [
-        {
-          "kind": "lenguaje",
-          "weight": 0.19901757207912374,
-          "detail": "similitud de lenguajes: 100%"
         }
       ]
     }
