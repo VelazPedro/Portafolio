@@ -1,0 +1,56 @@
+import type { GraphNode } from '@/lib/types'
+
+/** Nodo mínimo válido para tests de lógica de UI. */
+export function makeNode(id: string, overrides: { lang?: string; status?: GraphNode['analysis']['status']; createdAt?: string; commits?: number; domain?: string } = {}): GraphNode {
+  return {
+    id,
+    repo: {
+      name: id,
+      description: null,
+      url: `https://github.com/x/${id}`,
+      homepage: null,
+      topics: [],
+      license: null,
+      createdAt: overrides.createdAt ?? '2024-01-01T00:00:00Z',
+      pushedAt: '2024-01-01T00:00:00Z',
+      commitCount: overrides.commits ?? 1,
+      stars: 0,
+      forks: 0,
+      languages: overrides.lang ? { [overrides.lang]: 100 } : {},
+      defaultBranch: 'main',
+      readme: null,
+    },
+    analysis: {
+      projectType: { value: 'otro', evidence: '' },
+      primaryFramework: { value: null, evidence: '' },
+      runtime: { value: null, evidence: '' },
+      database: { value: null, evidence: '' },
+      buildTools: { value: [], evidence: '' },
+      testTools: { value: [], evidence: '' },
+      dependencies: [],
+      fileCount: 1,
+      maxDepth: 1,
+      topLevelDirs: [],
+      hasTests: false,
+      hasCI: false,
+      hasDocker: false,
+      hasDocs: false,
+      daysAlive: 1,
+      daysSinceLastPush: 1,
+      status: overrides.status ?? 'activo',
+    },
+    summary: {
+      pitch: `pitch ${id}`,
+      summary: '',
+      highlights: [],
+      techNotes: [],
+      domain: overrides.domain ?? 'web',
+      keywords: [],
+      confidence: 'media',
+    },
+    size: 1,
+    color: '#888888',
+    dashedBorder: false,
+    cluster: 0,
+  }
+}

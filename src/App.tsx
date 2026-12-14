@@ -1,100 +1,227 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ForceGraph } from '@/graph/ForceGraph'
 import { DetailPanel } from '@/panel/DetailPanel'
-import { FilterBar } from '@/filters/FilterBar'
+import { FilterBar, type FilterOptions } from '@/filters/FilterBar'
 import { ListView } from '@/views/ListView'
 import { TimelineView } from '@/views/TimelineView'
-import type { GraphNode, PortfolioGraph } from '@/lib/types'
-import { defaultFilters, extractFilterOptions, nodeMatchesFilters, type GraphFilters } from '@/lib/graphUtils'
+import type { GraphNode } from '@/lib/types'
+import { defaultFilters, extractFilterOptions, type GraphFilters } from '@/lib/graphUtils'
+import {
+  TABS,
+  countActiveFilters,
+  filterGraph,
+  findNode,
+  nextTab,
+  parseGraph,
+  selectionAfterFilterChange,
+  type LoadState,
+  type Tab,
+} from '@/appLogic'
 
-type Tab = 'grafo' | 'timeline' | 'lista'
+const EMPTY_OPTIONS: FilterOptions = { languages: [], domains: [], years: [], statuses: [] }
+
+function StatusScreen({ tone, children }: { tone: 'info' | 'error'; children: ReactNode }) {
+  return (
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center font-mono text-sm"
+    >
+      {children}
+    </div>
+  )
+}
 
 function App() {
-  const [graph, setGraph] = useState<PortfolioGraph | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [load, setLoad] = useState<LoadState>({ status: 'loading' })
+  const [reloadKey, setReloadKey] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filters, setFilters] = useState<GraphFilters>(defaultFilters)
   const [tab, setTab] = useState<Tab>('grafo')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/graph.json`)
-      .then((res) => {
+    const controller = new AbortController()
+    setLoad({ status: 'loading' })
+    fetch(`${import.meta.env.BASE_URL}data/graph.json`, { signal: controller.signal })
+      .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<PortfolioGraph>
+        const parsed = parseGraph(await res.json())
+        if (!parsed.ok) throw new Error(parsed.error)
+        setLoad({ status: 'ready', graph: parsed.graph })
       })
-      .then(setGraph)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-  }, [])
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setLoad({ status: 'error', message: err instanceof Error ? err.message : String(err) })
+      })
+    return () => controller.abort()
+  }, [reloadKey])
 
-  const filteredNodes = useMemo(() => {
-    if (!graph) return []
-    return graph.nodes.filter((n) => nodeMatchesFilters(n, filters))
-  }, [graph, filters])
+  const graph = load.status === 'ready' ? load.graph : null
 
-  const filteredGraph = useMemo((): PortfolioGraph | null => {
-    if (!graph) return null
-    const ids = new Set(filteredNodes.map((n) => n.id))
-    const edges = graph.edges.filter((e) => ids.has(e.source) && ids.has(e.target))
-    return { generatedAt: graph.generatedAt, nodes: filteredNodes, edges }
-  }, [graph, filteredNodes])
+  const filteredGraph = useMemo(() => (graph ? filterGraph(graph, filters) : null), [graph, filters])
+  const visibleIds = useMemo(() => new Set(filteredGraph?.nodes.map((n) => n.id) ?? []), [filteredGraph])
+  const selectedNode = useMemo(() => (graph ? findNode(graph, selectedId) : null), [graph, selectedId])
+  const options = useMemo(() => (graph ? extractFilterOptions(graph) : EMPTY_OPTIONS), [graph])
+  const activeCount = countActiveFilters(filters)
 
-  const selectedNode: GraphNode | null = useMemo(() => {
-    if (!graph || !selectedId) return null
-    return graph.nodes.find((n) => n.id === selectedId) ?? null
-  }, [graph, selectedId])
+  // Callbacks estables: ForceGraph re-registra sus listeners de window cada
+  // vez que cambia onSelectNode, y DetailPanel su listener de Escape con onClose.
+  const selectNode = useCallback((n: GraphNode) => setSelectedId(n.id), [])
+  const closePanel = useCallback(() => setSelectedId(null), [])
 
-  const options = useMemo(() => (graph ? extractFilterOptions(graph) : { languages: [], domains: [], years: [], statuses: [] }), [graph])
+  const changeFilters = useCallback(
+    (next: GraphFilters) => {
+      setFilters(next)
+      if (graph) setSelectedId((curr) => selectionAfterFilterChange(graph, curr, next))
+    },
+    [graph],
+  )
 
-  if (error) {
+  const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const target = nextTab(tab, e.key)
+    if (!target) return
+    e.preventDefault()
+    setTab(target)
+    tabRefs.current[target]?.focus()
+  }
+
+  if (load.status === 'error') {
     return (
-      <div className="flex h-full items-center justify-center font-mono text-red-400">
-        error cargando graph.json: {error}
-      </div>
+      <StatusScreen tone="error">
+        <p className="text-red-300">No se pudo cargar graph.json: {load.message}</p>
+        <button
+          type="button"
+          onClick={() => setReloadKey((k) => k + 1)}
+          className="rounded border border-white/20 px-3 py-2 text-gray-200 hover:border-accent hover:text-accent"
+        >
+          reintentar
+        </button>
+      </StatusScreen>
     )
   }
 
   if (!graph || !filteredGraph) {
     return (
-      <div className="flex h-full items-center justify-center font-mono text-gray-400">
-        cargando grafo…
-      </div>
+      <StatusScreen tone="info">
+        <p className="text-gray-300">cargando grafo…</p>
+      </StatusScreen>
     )
   }
 
+  if (graph.nodes.length === 0) {
+    return (
+      <StatusScreen tone="info">
+        <p className="text-gray-300">Todavía no hay proyectos en el grafo.</p>
+      </StatusScreen>
+    )
+  }
+
+  const noMatches = filteredGraph.nodes.length === 0
+
   return (
     <div className="flex h-full w-full flex-col bg-bg">
-      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-surface px-4 py-2">
-        <FilterBar filters={filters} onChange={setFilters} options={options} />
+      <h1 className="sr-only">Portafolio: repositorios como grafo</h1>
 
-        <nav className="flex shrink-0 gap-1 rounded-lg border border-white/10 bg-bg/60 p-1 font-mono text-xs">
-          {(['grafo', 'timeline', 'lista'] as const satisfies readonly Tab[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              aria-current={tab === t}
-              className={`rounded px-3 py-1 capitalize ${tab === t ? 'bg-accent/20 text-accent' : 'text-gray-400 hover:text-gray-200'}`}
-            >
-              {t}
-            </button>
-          ))}
-        </nav>
+      <header className="safe-top safe-x z-20 shrink-0 border-b border-white/10 bg-surface pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            aria-controls="filtros"
+            className="min-h-[40px] rounded border border-white/15 px-3 font-mono text-xs text-gray-200 hover:border-accent hover:text-accent md:hidden"
+          >
+            filtros{activeCount > 0 ? ` (${activeCount})` : ''}
+          </button>
+
+          <div className="hidden min-w-0 flex-1 md:block">
+            <FilterBar
+              id="filtros-desktop"
+              filters={filters}
+              onChange={changeFilters}
+              options={options}
+              activeCount={activeCount}
+            />
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Vista"
+            className="ml-auto flex shrink-0 gap-1 rounded-lg border border-white/10 bg-bg/60 p-1 font-mono text-xs"
+          >
+            {TABS.map((t) => (
+              <button
+                key={t}
+                ref={(el) => {
+                  tabRefs.current[t] = el
+                }}
+                id={`tab-${t}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                aria-controls="vista"
+                tabIndex={tab === t ? 0 : -1}
+                onClick={() => setTab(t)}
+                onKeyDown={onTabKeyDown}
+                className={`min-h-[36px] rounded px-3 capitalize ${
+                  tab === t ? 'bg-accent/20 text-accent' : 'text-gray-300 hover:text-gray-100'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filtersOpen && (
+          <div className="mt-2 md:hidden">
+            <FilterBar id="filtros" filters={filters} onChange={changeFilters} options={options} activeCount={activeCount} />
+          </div>
+        )}
       </header>
 
-      <main className="relative min-h-0 flex-1">
-        {tab === 'grafo' && (
-          <ForceGraph graph={filteredGraph} selectedId={selectedId} onSelectNode={(n) => setSelectedId(n.id)} />
-        )}
-        {tab === 'timeline' && <TimelineView nodes={filteredNodes} onSelectNode={(n) => setSelectedId(n.id)} />}
-        {tab === 'lista' && <ListView nodes={filteredNodes} onSelectNode={(n) => setSelectedId(n.id)} />}
-      </main>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <main className="relative min-h-0 min-w-0 flex-1">
+          <p className="sr-only" role="status" aria-live="polite">
+            {filteredGraph.nodes.length} de {graph.nodes.length} proyectos visibles
+          </p>
+          <div id="vista" role="tabpanel" aria-labelledby={`tab-${tab}`} className="absolute inset-0">
+          {noMatches ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-gray-300">
+              <p>Sin proyectos que coincidan con los filtros.</p>
+              <button
+                type="button"
+                onClick={() => changeFilters(defaultFilters)}
+                className="rounded border border-white/20 px-3 py-2 font-mono text-xs text-gray-200 hover:border-accent hover:text-accent"
+              >
+                limpiar filtros
+              </button>
+            </div>
+          ) : (
+            <>
+              {tab === 'grafo' && <ForceGraph graph={filteredGraph} selectedId={selectedId} onSelectNode={selectNode} onBackgroundClick={closePanel} />}
+              {tab === 'timeline' && (
+                <TimelineView nodes={filteredGraph.nodes} selectedId={selectedId} onSelectNode={selectNode} />
+              )}
+              {tab === 'lista' && (
+                <ListView nodes={filteredGraph.nodes} selectedId={selectedId} onSelectNode={selectNode} />
+              )}
+            </>
+          )}
+          </div>
+        </main>
 
-      <DetailPanel
-        node={selectedNode}
-        graph={graph}
-        onClose={() => setSelectedId(null)}
-        onSelectNode={(n) => setSelectedId(n.id)}
-      />
+        {selectedNode && (
+          <DetailPanel
+            node={selectedNode}
+            graph={graph}
+            visibleIds={visibleIds}
+            onClose={closePanel}
+            onSelectNode={selectNode}
+          />
+        )}
+      </div>
     </div>
   )
 }

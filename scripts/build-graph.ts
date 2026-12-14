@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { portfolioConfig } from '../config/portfolio.config'
 import { portfolioGraphSchema } from '../src/lib/graphSchema'
 import type { GraphEdge, GraphNode, RepoAnalysis, RepoSummary } from '../src/lib/graphSchema'
-import type { RawRepoData } from './fetch-repos'
+import { safeHttpUrl, type RawRepoData } from './fetch-repos'
 
 const RAW_DIR = path.resolve(process.cwd(), '.cache/raw')
 const ANALYZED_DIR = path.resolve(process.cwd(), '.cache/analyzed')
@@ -85,8 +85,12 @@ function dominantLanguage(languages: Record<string, number>): string | null {
   return entries.sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
-function nodeSize(commitCount: number): number {
-  return Math.round(4 + Math.log2(commitCount + 1) * 3 * 10) / 10
+// Tamaño base 4 y +3 por cada duplicación de commits, redondeado a 1 decimal.
+// (Antes el `* 10` del redondeo quedaba adentro de la suma por precedencia:
+// Math.round(4 + log*3*10)/10 daba 0.4 + 3*log, o sea tamaños ~2x más chicos
+// y con mínimo 0.4 en vez de 4.)
+export function nodeSize(commitCount: number): number {
+  return Math.round((4 + Math.log2(commitCount + 1) * 3) * 10) / 10
 }
 
 function buildNode(bundle: RepoBundle, cluster: number): GraphNode {
@@ -96,8 +100,8 @@ function buildNode(bundle: RepoBundle, cluster: number): GraphNode {
     repo: {
       name: bundle.raw.meta.name,
       description: bundle.raw.meta.description,
-      url: bundle.raw.meta.url,
-      homepage: bundle.raw.meta.homepage,
+      url: safeHttpUrl(bundle.raw.meta.url) ?? `https://github.com/${portfolioConfig.githubUsername}/${bundle.raw.meta.name}`,
+      homepage: safeHttpUrl(bundle.raw.meta.homepage),
       topics: bundle.raw.meta.topics,
       license: bundle.raw.meta.license,
       createdAt: bundle.raw.meta.createdAt,
@@ -204,9 +208,19 @@ function buildEdges(bundles: RepoBundle[]): GraphEdge[] {
       allPairs.push(computeEdge(a, b))
     }
   }
+  return selectEdges(allPairs, bundles.map((b) => b.name), portfolioConfig.edgeThreshold)
+}
 
+/**
+ * Elige qué pares se vuelven aristas: los que superan el umbral o tienen una
+ * mención cruzada, más —para cada nodo que quedaría huérfano— su par más
+ * fuerte aunque esté bajo el umbral. Un par con peso 0 no tiene ninguna razón
+ * en común: no se usa como "arista de rescate" (el nodo queda huérfano, que es
+ * la verdad, en vez de dibujar una conexión sin motivo).
+ */
+export function selectEdges(allPairs: GraphEdge[], nodeIds: string[], threshold: number): GraphEdge[] {
   const hasCrossMention = (e: GraphEdge) => e.reasons.some((r) => r.kind === 'mencion-cruzada')
-  const kept = allPairs.filter((e) => e.weight >= portfolioConfig.edgeThreshold || hasCrossMention(e))
+  const kept = allPairs.filter((e) => e.weight >= threshold || hasCrossMention(e))
 
   const connected = new Set<string>()
   for (const e of kept) {
@@ -214,10 +228,10 @@ function buildEdges(bundles: RepoBundle[]): GraphEdge[] {
     connected.add(e.target)
   }
 
-  for (const bundle of bundles) {
-    if (connected.has(bundle.name)) continue
+  for (const id of nodeIds) {
+    if (connected.has(id)) continue
     const strongest = allPairs
-      .filter((e) => e.source === bundle.name || e.target === bundle.name)
+      .filter((e) => (e.source === id || e.target === id) && e.weight > 0 && !kept.includes(e))
       .sort((a, b) => b.weight - a.weight)[0]
     if (strongest) {
       kept.push(strongest)
