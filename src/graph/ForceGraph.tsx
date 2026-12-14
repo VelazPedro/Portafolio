@@ -12,21 +12,28 @@ import {
 } from 'react'
 import ForceGraph2DImpl from 'react-force-graph-2d'
 import type { GraphEdge, GraphNode, PortfolioGraph } from '@/lib/types'
-
-interface D3Force {
-  strength?: (v: number) => D3Force
-  distance?: (v: number) => D3Force
-}
+import {
+  PHYSICS,
+  computeStaticLayout,
+  configureForces,
+  findNodeAt,
+  nodeRadius,
+  prepareGraphData,
+  shouldCanvasHandleGesture,
+  type PhysicsForce,
+  type RenderNode,
+} from './graphPhysics'
 
 interface FGMethods {
   zoomToFit(durationMs?: number, padding?: number): void
   centerAt(x?: number, y?: number, durationMs?: number): void
-  d3Force(name: string): D3Force | undefined
+  /** Getter con un argumento; setter (reemplaza/agrega la fuerza) con dos. */
+  d3Force(name: string, force?: PhysicsForce | null): unknown
   d3ReheatSimulation(): void
   screen2GraphCoords(x: number, y: number): { x: number; y: number }
 }
 
-type FGNodeRendered = GraphNode & { x?: number; y?: number; fx?: number; fy?: number }
+type FGNodeRendered = RenderNode
 type FGLinkRendered = Omit<GraphEdge, 'source' | 'target'> & {
   source: string | GraphNode
   target: string | GraphNode
@@ -49,13 +56,18 @@ interface TypedForceGraphProps {
   onNodeHover?: (node: GraphNode | null) => void
   onNodeClick?: (node: GraphNode) => void
   onEngineStop?: () => void
+  onBackgroundClick?: (event: MouseEvent) => void
+  nodeLabel?: (node: GraphNode) => string
+  linkLabel?: (link: FGLinkRendered) => string
   cooldownTicks?: number
   warmupTicks?: number
   d3AlphaDecay?: number
+  d3AlphaMin?: number
   minZoom?: number
   maxZoom?: number
-  enablePanInteraction?: boolean | ((event: MouseEvent) => boolean)
-  enableZoomInteraction?: boolean | ((event: MouseEvent) => boolean)
+  // d3-zoom le pasa el evento nativo: mouse, touch o wheel.
+  enablePanInteraction?: boolean | ((event: MouseEvent | TouchEvent) => boolean)
+  enableZoomInteraction?: boolean | ((event: MouseEvent | TouchEvent) => boolean)
   width?: number
   height?: number
 }
@@ -72,16 +84,6 @@ function usePrefersReducedMotion(): boolean {
     return () => mq.removeEventListener('change', listener)
   }, [])
   return reduced
-}
-
-function computeStaticLayout(nodes: GraphNode[]): Map<string, { x: number; y: number }> {
-  const radius = Math.max(120, nodes.length * 18)
-  const positions = new Map<string, { x: number; y: number }>()
-  nodes.forEach((node, i) => {
-    const angle = (2 * Math.PI * i) / Math.max(1, nodes.length)
-    positions.set(node.id, { x: radius * Math.cos(angle), y: radius * Math.sin(angle) })
-  })
-  return positions
 }
 
 function hexToHsl(hex: string): [number, number, number] {
@@ -131,24 +133,17 @@ function vivid(hex: string, lightness = 58): string {
   return hslToHex(h, Math.max(s, 80), lightness)
 }
 
-// Radio en unidades de mundo (no píxeles de pantalla) usado TANTO para el
-// dibujo visible como para el área de click (nodePointerAreaPaint más abajo).
-// Tienen que compartir esta misma función: el área de click por defecto de
-// react-force-graph-2d usa sqrt(val)*nodeRelSize SIN el mínimo de 10 que
-// aplicamos acá, así que para nodos chicos (val bajo) el círculo dibujado
-// queda visualmente más grande que su zona clickeable real, y clickear cerca
-// del borde falla en silencio. Si se cambia este número, cambia para los dos.
-function nodeRadius(node: GraphNode): number {
-  return Math.max(10, Math.sqrt(node.size) * 4.6)
-}
+// nodeRadius (graphPhysics.ts) es el radio compartido por dibujo, área de
+// click, hit-test propio y fuerza de colisión: no duplicarlo acá.
 
 interface Props {
   graph: PortfolioGraph
   selectedId: string | null
   onSelectNode: (node: GraphNode) => void
+  onBackgroundClick?: () => void
 }
 
-export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
+export function ForceGraph({ graph, selectedId, onSelectNode, onBackgroundClick }: Props) {
   const fgRef = useRef<FGMethods | null>(null)
   // El <ForceGraph2D> se monta recién cuando `size` está medido (ver más
   // abajo), o sea DESPUÉS del primer useLayoutEffect de este componente. Un
@@ -172,9 +167,11 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const reducedMotion = usePrefersReducedMotion()
 
+  // Reduced motion: la misma física, resuelta de forma sincrónica (sin
+  // animar), y todos los nodos fijos en esas posiciones.
   const staticLayout = useMemo(
-    () => (reducedMotion ? computeStaticLayout(graph.nodes) : null),
-    [reducedMotion, graph.nodes],
+    () => (reducedMotion ? computeStaticLayout(graph.nodes, graph.edges) : null),
+    [reducedMotion, graph.nodes, graph.edges],
   )
 
   // react-force-graph muta los objetos que recibe (les agrega x/y/vx/vy a los
@@ -205,19 +202,17 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
   const prevNodesRef = useRef<FGNodeRendered[]>([])
   const initialPositionsRef = useRef<Map<string, { x: number; y: number }> | null>(null)
 
+  // prepareGraphData además filtra aristas a nodos visibles y descarta
+  // colgantes/self-loops/duplicadas: react-force-graph tira "node not found"
+  // con una arista a un nodo que no está en graphData.
   const graphData = useMemo(() => {
-    const prevById = new Map(prevNodesRef.current.map((n) => [n.id, n]))
-    const nodes = graph.nodes.map((n) => {
-      const pos = staticLayout?.get(n.id)
-      if (pos) return { ...n, fx: pos.x, fy: pos.y, x: pos.x, y: pos.y }
-      const anchor = initialPositionsRef.current?.get(n.id)
-      if (anchor) return { ...n, x: anchor.x, y: anchor.y, fx: anchor.x, fy: anchor.y }
-      const prev = prevById.get(n.id)
-      return prev?.x !== undefined && prev?.y !== undefined ? { ...n, x: prev.x, y: prev.y } : { ...n }
+    const data = prepareGraphData(graph, {
+      staticLayout,
+      anchors: initialPositionsRef.current,
+      previous: prevNodesRef.current,
     })
-    const links = graph.edges.map((e) => ({ ...e }))
-    prevNodesRef.current = nodes
-    return { nodes, links }
+    prevNodesRef.current = data.nodes
+    return data
   }, [graph, staticLayout])
 
   const activeId = focusedId ?? hoveredId ?? selectedId
@@ -328,14 +323,21 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
   // pegados o superpuestos, así que se separan a mano y se reinicia la
   // simulación con esa fuerza. useLayoutEffect (no useEffect) para que corra
   // antes del primer tick real (que llega recién en el siguiente frame).
+  //
+  // Depende de graphData (no solo de los ids): todo graphData nuevo debe
+  // arrancar con nuestras fuerzas y la simulación recalentada.
   useLayoutEffect(() => {
     if (reducedMotion) return
     const fg = fgRef.current
     if (!fg) return
-    fg.d3Force('charge')?.strength?.(-260)
-    fg.d3Force('link')?.distance?.(150)
+    configureForces({
+      getForce: (name) => fg.d3Force(name),
+      setForce: (name, force) => {
+        fg.d3Force(name, force)
+      },
+    })
     fg.d3ReheatSimulation()
-  }, [nodeIdsKey, reducedMotion, fgMounted])
+  }, [graphData, reducedMotion, fgMounted])
 
   const handleEngineStop = useCallback(() => {
     setReady(true)
@@ -350,8 +352,11 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
     // Por eso, apenas termina de asentarse (acá, en cada engine stop, no
     // solo el primero), se liberan todos para que el grafo vuelva a ser una
     // simulación libre normal hasta el próximo cambio de filtro.
+    // El nodo que se está arrastrando no se suelta: si el motor para en medio
+    // del arrastre, perdería fx/fy y derivaría entre dos pointermove.
+    const draggingId = dragRef.current?.node.id
     for (const node of prevNodesRef.current) {
-      if (!staticLayout?.has(node.id)) {
+      if (!staticLayout?.has(node.id) && node.id !== draggingId) {
         node.fx = undefined
         node.fy = undefined
       }
@@ -359,7 +364,7 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
 
     if (hasFittedRef.current) return
     hasFittedRef.current = true
-    fgRef.current?.zoomToFit(400, 80)
+    fgRef.current?.zoomToFit(reducedMotion ? 0 : 400, 80)
     // Solo la primerísima vez que un asentamiento termina en toda la vida
     // del componente (que, al montar, siempre es con el grafo completo sin
     // filtrar) se guarda la foto de posiciones. hasFittedRef se resetea en
@@ -367,16 +372,21 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
     // se debe pisar con layouts de subconjuntos filtrados (más espaciados
     // por tener menos nodos compitiendo por repulsión) — si no, "reset"
     // volvería a un layout intermedio en vez de al original.
-    if (!initialPositionsRef.current) {
+    // En reduced motion las posiciones vienen del layout estático, no de un
+    // asentamiento animado: no se toman como anclas del modo animado.
+    if (!initialPositionsRef.current && !staticLayout) {
       const snapshot = new Map<string, { x: number; y: number }>()
       for (const node of prevNodesRef.current) {
         if (node.x !== undefined && node.y !== undefined) snapshot.set(node.id, { x: node.x, y: node.y })
       }
       initialPositionsRef.current = snapshot
     }
-  }, [staticLayout])
+  }, [staticLayout, reducedMotion])
 
-  const interactive = reducedMotion || ready
+  // Si ningún nodo visible está libre (reduced motion, o un filtro que solo
+  // deja nodos ya anclados), nada se va a mover: no hace falta esperar al
+  // engine stop para habilitar el click.
+  const interactive = reducedMotion || ready || !graphData.hasFreeNodes
 
   // Detección de click/hover/arrastre propia, independiente del picking
   // interno de react-force-graph-2d (que lee píxeles de un canvas oculto
@@ -420,6 +430,14 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
     return () => observer.disconnect()
   }, [])
 
+  // Al abrir/cerrar el panel o rotar el móvil cambia el tamaño del
+  // contenedor: re-encuadrar para que el grafo no quede cortado o perdido.
+  useEffect(() => {
+    if (!size || !hasFittedRef.current) return
+    const id = window.setTimeout(() => fgRef.current?.zoomToFit(reducedMotion ? 0 : 300, 80), 120)
+    return () => window.clearTimeout(id)
+  }, [size, reducedMotion])
+
   const findNodeAtPoint = useCallback(
     (clientX: number, clientY: number): FGNodeRendered | null => {
       const fg = fgRef.current
@@ -427,17 +445,7 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
       if (!fg || !el) return null
       const rect = el.getBoundingClientRect()
       const { x: gx, y: gy } = fg.screen2GraphCoords(clientX - rect.left, clientY - rect.top)
-      let closest: FGNodeRendered | null = null
-      let closestDist = Infinity
-      for (const node of graphData.nodes as FGNodeRendered[]) {
-        if (node.x === undefined || node.y === undefined) continue
-        const dist = Math.hypot(gx - node.x, gy - node.y)
-        if (dist <= nodeRadius(node) && dist < closestDist) {
-          closestDist = dist
-          closest = node
-        }
-      }
-      return closest
+      return findNodeAt(graphData.nodes, gx, gy)
     },
     [graphData],
   )
@@ -451,19 +459,24 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
   // gancho que expone la librería para bloquear el pan en el origen: recibe
   // el evento nativo (mouse o touch) y devuelve false si el gesto arrancó
   // sobre un nodo.
-  const getEventClientPoint = (ev: MouseEvent | TouchEvent): { x: number; y: number } | null => {
-    if ('touches' in ev) {
-      const touch = ev.touches[0] ?? ev.changedTouches[0]
-      return touch ? { x: touch.clientX, y: touch.clientY } : null
-    }
-    return { x: ev.clientX, y: ev.clientY }
-  }
-
-  const allowPanOrZoom = useCallback(
-    (ev: MouseEvent) => {
-      const point = getEventClientPoint(ev as unknown as MouseEvent | TouchEvent)
-      if (!point) return true
-      return findNodeAtPoint(point.x, point.y) === null
+  //
+  // Solo se filtra el PAN: d3-zoom consulta enableZoomInteraction únicamente
+  // para 'wheel', así que filtrarlo con el mismo hit-test hacía que la rueda
+  // no hiciera zoom con el cursor sobre un nodo. Y un pinch con 2 dedos se
+  // deja pasar aunque un dedo caiga sobre un nodo.
+  const allowPan = useCallback(
+    (native: MouseEvent | TouchEvent) => {
+      let point: { x: number; y: number } | null
+      let touchCount = 0
+      if ('touches' in native) {
+        touchCount = native.touches.length
+        const touch = native.touches[0] ?? native.changedTouches[0]
+        point = touch ? { x: touch.clientX, y: touch.clientY } : null
+      } else {
+        point = { x: native.clientX, y: native.clientY }
+      }
+      const overNode = point !== null && findNodeAtPoint(point.x, point.y) !== null
+      return shouldCanvasHandleGesture({ touchCount, overNode })
     },
     [findNodeAtPoint],
   )
@@ -488,6 +501,8 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
   // intervalo mientras el mouse sigue en movimiento mantiene la simulación
   // viva todo lo que dure el arrastre.
   const lastReheatAtRef = useRef(0)
+  const reducedMotionRef = useRef(reducedMotion)
+  reducedMotionRef.current = reducedMotion
   const REHEAT_INTERVAL_MS = 400
 
   const handleContainerPointerMove = useCallback(
@@ -533,6 +548,9 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
       if (!drag.moved) {
         if (Math.hypot(dx, dy) < DRAG_TOLERANCE_PX) return
         drag.moved = true
+        if (reducedMotionRef.current) {
+          // Sin física animada: solo se mueve el nodo arrastrado (ver abajo).
+        } else {
         // Reactiva la simulación para que los nodos conectados reaccionen al
         // arrastre (si no, quedan estáticos: "las físicas no funcionan").
         // No se toca `ready` acá: el hit-test propio (findNodeAtPoint) lee
@@ -542,7 +560,8 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
         // "acomodando nodos" en cada arrastre, por mínimo que fuera.
         fg.d3ReheatSimulation()
         lastReheatAtRef.current = performance.now()
-      } else {
+        }
+      } else if (!reducedMotionRef.current) {
         // Sin este re-reheat periódico, cooldownTicks se agota si el drag
         // dura más de unos segundos: el motor para por completo y el resto
         // de nodos queda congelado (no siguen al nodo arrastrado) hasta soltar.
@@ -558,6 +577,10 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
       drag.node.y = y
       drag.node.fx = x
       drag.node.fy = y
+      // En reduced motion el motor está parado (cooldownTicks 0) y con
+      // autoPauseRedraw el canvas no se redibuja solo: un "reheat" hace un
+      // único frame sin ticks de física (todos los nodos están fijos).
+      if (reducedMotionRef.current) fg.d3ReheatSimulation()
       setHoveredId(drag.node.id)
     }
 
@@ -569,6 +592,9 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
         onSelectNode(drag.node)
         return
       }
+      // En reduced motion no hay física que lo devuelva a su lugar: el nodo
+      // queda fijo donde se soltó (y no se recalienta nada).
+      if (reducedMotionRef.current) return
       // Soltar el nodo: fx/fy lo tenían fijo (d3-force ignora la física
       // mientras están seteados). Sin este reset, todo nodo arrastrado queda
       // pegado en su lugar para siempre y pierde movilidad.
@@ -632,19 +658,24 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
           nodePointerAreaPaint={nodePointerAreaPaint}
           linkWidth={(link) => (isLinkActive(link) ? 5 : 3)}
           linkColor={linkColor}
-          linkDirectionalParticles={(link) => (isLinkActive(link) ? 3 : 0)}
+          linkDirectionalParticles={(link) => (!reducedMotion && isLinkActive(link) ? 3 : 0)}
           linkDirectionalParticleWidth={3}
           linkDirectionalParticleColor={() => '#5eead4'}
           linkDirectionalParticleSpeed={0.004}
           onNodeHover={(node) => setHoveredId(node ? node.id : null)}
           onNodeClick={(node) => onSelectNode(node)}
           onEngineStop={handleEngineStop}
-          cooldownTicks={reducedMotion ? 0 : 150}
-          warmupTicks={reducedMotion ? 0 : undefined}
+          onBackgroundClick={onBackgroundClick ? () => onBackgroundClick() : undefined}
+          nodeLabel={() => ''}
+          linkLabel={() => ''}
+          cooldownTicks={reducedMotion ? 0 : PHYSICS.cooldownTicks}
+          warmupTicks={0}
+          d3AlphaDecay={PHYSICS.alphaDecay}
+          d3AlphaMin={PHYSICS.alphaMin}
           minZoom={0.3}
           maxZoom={8}
-          enablePanInteraction={allowPanOrZoom}
-          enableZoomInteraction={allowPanOrZoom}
+          enablePanInteraction={allowPan}
+          enableZoomInteraction
         />
         )}
       </div>
@@ -664,7 +695,14 @@ export function ForceGraph({ graph, selectedId, onSelectNode }: Props) {
                 nodeButtonsRef.current[i] = el
               }}
               type="button"
-              onFocus={() => setFocusedId(node.id)}
+              onFocus={() => {
+                setFocusedId(node.id)
+                // Llevar la cámara al nodo enfocado con teclado (posición viva de la simulación).
+                const live = graphData.nodes.find((n) => n.id === node.id)
+                if (live?.x !== undefined && live.y !== undefined) {
+                  fgRef.current?.centerAt(live.x, live.y, reducedMotion ? 0 : 400)
+                }
+              }}
               onBlur={() => setFocusedId((curr) => (curr === node.id ? null : curr))}
               onKeyDown={(e) => handleKeyDown(e, i)}
               onClick={() => onSelectNode(node)}

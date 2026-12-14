@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+# Secretos: nunca versionar archivos de entorno reales
+.env
+.env.*
+!.env.local.example
 .cache/
 .agents/
 

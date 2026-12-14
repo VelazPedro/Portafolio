@@ -56,11 +56,13 @@ export const repoSummarySchema = z.object({
   confidence: confidenceSchema,
 })
 
+const httpUrl = z.string().refine((u) => /^https?:\/\//i.test(u), { message: 'URL debe ser http(s)' })
+
 export const repoMetaSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
-  url: z.string(),
-  homepage: z.string().nullable(),
+  url: httpUrl,
+  homepage: httpUrl.nullable(),
   topics: z.array(z.string()),
   license: z.string().nullable(),
   createdAt: z.string(),
@@ -90,21 +92,62 @@ export const edgeReasonKindSchema = z.enum(['lenguaje', 'dependencias', 'topics'
 
 export const edgeReasonSchema = z.object({
   kind: edgeReasonKindSchema,
-  weight: z.number(),
+  weight: z.number().finite().nonnegative(),
   detail: z.string(),
 })
 
 export const graphEdgeSchema = z.object({
   source: z.string(),
   target: z.string(),
-  weight: z.number(),
+  weight: z.number().finite().nonnegative(),
   reasons: z.array(edgeReasonSchema),
 })
 
-export const portfolioGraphSchema = z.object({
+const portfolioGraphShape = z.object({
   generatedAt: z.string(),
   nodes: z.array(graphNodeSchema),
   edges: z.array(graphEdgeSchema),
+})
+
+/** Clave no dirigida de una arista: a—b y b—a son la misma conexión. */
+export function edgeKey(source: string, target: string): string {
+  return source < target ? `${source}—${target}` : `${target}—${source}`
+}
+
+/**
+ * Problemas de integridad referencial que Zod no puede expresar campo a campo:
+ * ids repetidos, aristas a nodos inexistentes, self-loops y aristas duplicadas.
+ * react-force-graph tira "node not found" ante una arista colgante, y los
+ * duplicados/self-loops duplican la fuerza de enlace, así que el grafo no
+ * debe llegar nunca a la física con ninguno de estos.
+ */
+export function graphIntegrityIssues(graph: Pick<z.infer<typeof portfolioGraphShape>, 'nodes' | 'edges'>): string[] {
+  const issues: string[] = []
+  const ids = new Set<string>()
+  for (const node of graph.nodes) {
+    if (ids.has(node.id)) issues.push(`id de nodo duplicado: ${node.id}`)
+    ids.add(node.id)
+  }
+  const seen = new Set<string>()
+  for (const edge of graph.edges) {
+    if (edge.source === edge.target) {
+      issues.push(`self-loop: ${edge.source}`)
+      continue
+    }
+    for (const end of [edge.source, edge.target]) {
+      if (!ids.has(end)) issues.push(`arista ${edgeKey(edge.source, edge.target)} apunta a nodo inexistente: ${end}`)
+    }
+    const key = edgeKey(edge.source, edge.target)
+    if (seen.has(key)) issues.push(`arista duplicada: ${key}`)
+    seen.add(key)
+  }
+  return issues
+}
+
+export const portfolioGraphSchema = portfolioGraphShape.superRefine((graph, ctx) => {
+  for (const message of graphIntegrityIssues(graph)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['edges'] })
+  }
 })
 
 export type ProjectType = z.infer<typeof projectTypeSchema>

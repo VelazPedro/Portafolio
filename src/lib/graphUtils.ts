@@ -1,4 +1,27 @@
+import { edgeKey } from './graphSchema'
 import type { GraphEdge, GraphNode, PortfolioGraph } from './types'
+
+/**
+ * Aristas seguras para dibujar entre un conjunto de nodos visibles: ambos
+ * extremos visibles, sin self-loops, sin duplicados (a—b == b—a) y con peso
+ * finito > 0. Devuelve copias: react-force-graph muta las aristas que recibe
+ * (reemplaza source/target por referencias a nodos).
+ */
+export function edgesAmongNodes(nodeIds: Iterable<string>, edges: readonly GraphEdge[]): GraphEdge[] {
+  const visible = new Set(nodeIds)
+  const seen = new Set<string>()
+  const result: GraphEdge[] = []
+  for (const edge of edges) {
+    if (edge.source === edge.target) continue
+    if (!visible.has(edge.source) || !visible.has(edge.target)) continue
+    if (!Number.isFinite(edge.weight) || edge.weight <= 0) continue
+    const key = edgeKey(edge.source, edge.target)
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push({ ...edge })
+  }
+  return result
+}
 
 export interface Connection {
   node: GraphNode

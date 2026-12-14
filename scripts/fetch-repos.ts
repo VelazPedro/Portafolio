@@ -3,6 +3,7 @@ import { Octokit } from '@octokit/rest'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { portfolioConfig } from '../config/portfolio.config'
 
 loadEnv({ path: path.resolve(process.cwd(), '.env.local') })
@@ -99,6 +100,33 @@ async function withRetry<T>(fn: () => Promise<T>, label: string, maxRetries = 5)
   }
 }
 
+/**
+ * Normaliza una URL que termina en un href del frontend: solo http(s).
+ * `homepage` es texto libre en GitHub (puede ser `javascript:...` o `ejemplo.com`);
+ * sin esquema se asume https, cualquier otro esquema se descarta.
+ */
+export function safeHttpUrl(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const url = new URL(candidate)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+// Los nombres de repo de GitHub solo usan [A-Za-z0-9._-]; se valida igual antes de usarlos como ruta.
+const SAFE_REPO_NAME = /^[A-Za-z0-9._-]+$/
+
+function cacheFilePath(repoName: string): string {
+  if (!SAFE_REPO_NAME.test(repoName) || repoName === '.' || repoName === '..') {
+    throw new Error(`nombre de repo no válido para la caché: ${JSON.stringify(repoName)}`)
+  }
+  return path.join(CACHE_DIR, `${repoName}.json`)
+}
+
 function isManifestPath(filePath: string): boolean {
   const segments = filePath.split('/')
   if (segments.some((s) => EXCLUDED_PATH_SEGMENTS.has(s))) return false
@@ -174,7 +202,7 @@ async function getManifestFiles(
 }
 
 async function readCache(repoName: string): Promise<RawRepoData | null> {
-  const cachePath = path.join(CACHE_DIR, `${repoName}.json`)
+  const cachePath = cacheFilePath(repoName)
   if (!existsSync(cachePath)) return null
   try {
     const raw = await readFile(cachePath, 'utf-8')
@@ -185,7 +213,7 @@ async function readCache(repoName: string): Promise<RawRepoData | null> {
 }
 
 async function writeCache(repoName: string, data: RawRepoData): Promise<void> {
-  const cachePath = path.join(CACHE_DIR, `${repoName}.json`)
+  const cachePath = cacheFilePath(repoName)
   await writeFile(cachePath, JSON.stringify(data, null, 2), 'utf-8')
 }
 
@@ -238,8 +266,8 @@ async function fetchOneRepo(octokit: Octokit, owner: string, name: string): Prom
     meta: {
       name: full.data.name,
       description: full.data.description,
-      url: full.data.html_url,
-      homepage: full.data.homepage,
+      url: safeHttpUrl(full.data.html_url) ?? `https://github.com/${owner}/${name}`,
+      homepage: safeHttpUrl(full.data.homepage),
       topics: full.data.topics ?? [],
       license: full.data.license?.spdx_id ?? null,
       createdAt: full.data.created_at ?? '',
@@ -309,7 +337,11 @@ export async function main(): Promise<void> {
   }
 }
 
-main().catch((err: unknown) => {
-  console.error(err)
-  process.exitCode = 1
-})
+// Solo se ejecuta como script: pipeline.ts lo importa y llama a main() explícitamente.
+const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isMain) {
+  main().catch((err: unknown) => {
+    console.error(err)
+    process.exitCode = 1
+  })
+}
